@@ -329,8 +329,8 @@
     }
     .site-footer__logo {
       display: block;
-      width: 132px;
-      height: 84px;
+      width: 100px;
+      height: 64px;
       margin-bottom: 0;
       object-fit: contain;
       flex: 0 0 auto;
@@ -630,8 +630,8 @@
         gap: 18px;
         padding-bottom: 18px;
       }
-      .site-footer__logo { width: 104px; height: 66px; }
-      .brand-meta { padding-top: 14px; }
+      .site-footer__logo { width: 80px; height: 52px; }
+      .brand-meta { padding-top: 12px; }
       .brand-label { font-size: .7rem; }
       .brand-block { gap: 10px; }
       .footer-map { margin-top: 12px; max-width: 100%; }
@@ -772,7 +772,7 @@
   .site-footer__inner { padding: 22px 16px 16px; }
   .site-footer__top { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 18px; }
   .site-footer__top .brand-block { grid-column: auto; }
-  .site-footer__logo { width: 96px; height: 61px; }
+  .site-footer__logo { width: 76px; height: 48px; }
   .brand-meta { padding-top: 12px; }
   .brand-label { font-size: .68rem !important; }
   .footer-map { max-width: 100%; }
@@ -1035,7 +1035,7 @@
   h3, .text-2xl { font-size: 0.96rem !important; }
   p, .zap-page-intro, .zap-page-text, .text-base { font-size: 0.76rem !important; }
 
-  .site-footer__logo { width: 84px; height: 53px; }
+  .site-footer__logo { width: 68px; height: 44px; }
   .brand-label { font-size: .64rem !important; }
   .footer-col h3 { font-size: .76rem !important; }
   .footer-col li { font-size: .7rem !important; }

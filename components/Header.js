@@ -29,7 +29,7 @@ export default function Header({ locale }) {
       <div className="max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 py-3">
         <a href={`/${locale}`} className="flex items-center gap-2.5 shrink-0">
           <span className="flex shrink-0 flex-col items-center leading-none">
-            <img src={site.logo} alt="ZAP logo" className="h-11 w-auto" />
+            <img src={site.logo} alt="ZAP logo" className="h-9 w-auto" />
             <span className="mt-0.5 whitespace-nowrap text-[5px] font-semibold tracking-tight text-black">ZEAL ASPIRATION PARTNER</span>
           </span>
           <span className="flex min-w-0 flex-col leading-tight text-black">
