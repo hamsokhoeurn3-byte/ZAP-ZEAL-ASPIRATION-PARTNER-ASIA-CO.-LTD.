@@ -1,0 +1,206 @@
+"use client";
+import { useEffect } from "react";
+import site from "../lib/site.json";
+
+const PAUSE = { ja: ["Ⅱ 一時停止", "▶ 再生"], en: ["Ⅱ Pause", "▶ Play"], zh: ["Ⅱ 暂停", "▶ 播放"] };
+
+// Re-attaches the draft's small interactions (hero reel, reveal animations, tour details, form posting).
+export default function Effects({ locale, slug }) {
+  useEffect(() => {
+    const cleanups = [];
+    const body = document.body;
+    body.classList.toggle("service-information-active", slug === "service-information");
+    body.classList.toggle("pricing-view-active", slug === "service-japan");
+    body.classList.toggle("about-view-active", slug === "why-foundation" || slug === "our-team");
+    cleanups.push(() => body.classList.remove("service-information-active", "pricing-view-active", "about-view-active"));
+
+    // Reveal the Japan service pricing panel as it enters the viewport.
+    const pricingPanels = [...document.querySelectorAll(".pricing-motion-panel")];
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (pricingPanels.length) {
+      if (reduceMotion || !("IntersectionObserver" in window)) {
+        pricingPanels.forEach((panel) => panel.classList.add("pricing-motion-in"));
+      } else {
+        const pricingObserver = new IntersectionObserver((entries, observer) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("pricing-motion-in");
+            observer.unobserve(entry.target);
+          });
+        }, { threshold: 0.16, rootMargin: "0px 0px -4% 0px" });
+        pricingPanels.forEach((panel) => pricingObserver.observe(panel));
+        cleanups.push(() => pricingObserver.disconnect());
+      }
+    }
+
+    // hero reel (home): cycles slides + chapter text every 6s
+    const slides = [...document.querySelectorAll("[data-slide]")];
+    const btns = [...document.querySelectorAll("[data-chapter]")];
+    const chapters = site.chapters[locale] || [];
+    if (slides.length && chapters.length) {
+      let cur = 0, paused = false;
+      const sub = document.getElementById("hero-chapter-sub"), title = document.getElementById("hero-dynamic-title"), desc = document.getElementById("hero-dynamic-desc");
+      const on = ["bg-white", "text-zap-red", "font-bold", "shadow-sm"], off = ["text-white/90", "font-medium"];
+      const set = (i) => {
+        cur = i;
+        slides.forEach((s, k) => s.classList.toggle("active", k === i));
+        btns.forEach((b, k) => { on.forEach((c) => b.classList.toggle(c, k === i)); off.forEach((c) => b.classList.toggle(c, k !== i)); });
+        const c = chapters[i]; if (!c) return;
+        if (sub) sub.textContent = c.sub; if (title) title.innerHTML = c.titleHtml; if (desc) desc.textContent = c.desc;
+      };
+      let timer = setInterval(() => { if (!paused) set((cur + 1) % chapters.length); }, 6000);
+      btns.forEach((b) => b.addEventListener("click", () => { set(parseInt(b.dataset.chapter, 10) || 0); clearInterval(timer); timer = setInterval(() => { if (!paused) set((cur + 1) % chapters.length); }, 6000); }));
+      const pb = document.getElementById("reel-pause-btn");
+      if (pb) pb.textContent = PAUSE[locale][0];
+      if (pb) pb.addEventListener("click", () => { paused = !paused; pb.textContent = PAUSE[locale][paused ? 1 : 0]; });
+      cleanups.push(() => clearInterval(timer));
+    }
+
+    // reveal-on-scroll (team page)
+    const targets = document.querySelectorAll(".team-member-card, .team-section-header, .team-value-item");
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-visible"); o.unobserve(e.target); } }), { threshold: 0.18 });
+      targets.forEach((t) => io.observe(t)); cleanups.push(() => io.disconnect());
+    } else targets.forEach((t) => t.classList.add("is-visible"));
+
+
+    // scroll-in motion (v3): sections and grid items rise in as they enter the screen; big numbers count up
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && "IntersectionObserver" in window) {
+      const items = [];
+      document.querySelectorAll(".page-view > *").forEach((el, i) => {
+        if (el.querySelector("[data-slide]") || (slug === "home" && i === 0)) return;
+        items.push(el);
+        el.querySelectorAll(":scope .grid > *").forEach((c, k) => { c.style.transitionDelay = Math.min(k, 5) * 80 + "ms"; items.push(c); });
+      });
+      const io2 = new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("zap-in"); o.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px -8% 0px" });
+      items.forEach((el) => { el.classList.add("zap-reveal"); io2.observe(el); });
+      cleanups.push(() => io2.disconnect());
+      const nums = [...document.querySelectorAll(".page-view *")].filter((el) => el.children.length === 0 && /^\s*(\d{1,3}(,\d{3})+|\d{1,3})\+?\s*$/.test(el.textContent) && !/^(19|20)\d\d$/.test(el.textContent.trim()));
+      const io3 = new IntersectionObserver((es, o) => es.forEach((e) => {
+        if (!e.isIntersecting) return; o.unobserve(e.target);
+        const raw = e.target.textContent.trim(), plus = raw.endsWith("+"), end = parseInt(raw.replace(/[^\d]/g, ""), 10), t0 = performance.now();
+        const tick = (t) => { const k = Math.min((t - t0) / 1400, 1), v = Math.round(end * (1 - Math.pow(1 - k, 3))); e.target.textContent = v.toLocaleString("en-US") + (plus ? "+" : ""); if (k < 1) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      }), { threshold: 0.6 });
+      nums.forEach((el) => io3.observe(el)); cleanups.push(() => io3.disconnect());
+    }
+
+    // tour detail toggles
+    document.querySelectorAll("[data-tour-details]").forEach((b) => b.addEventListener("click", () => {
+      const d = b.closest(".p-6")?.querySelector(".tour-extra"); if (!d) return;
+      const opening = d.classList.contains("hidden"); d.classList.toggle("hidden", !opening); b.setAttribute("aria-expanded", String(opening));
+    }));
+
+    // temple tour gallery: open each photo in an accessible full-screen viewer
+    const gallery = document.querySelector(".tour-temple-gallery");
+    if (gallery) {
+      const photos = [...gallery.querySelectorAll("img")];
+      const viewer = document.createElement("div");
+      viewer.className = "tour-photo-viewer";
+      viewer.hidden = true;
+      viewer.setAttribute("role", "dialog");
+      viewer.setAttribute("aria-modal", "true");
+      viewer.setAttribute("aria-label", ({ en: "Tour photo viewer", ja: "ツアー写真ビューア", zh: "旅游照片查看器" })[locale] || "Tour photo viewer");
+      viewer.innerHTML = '<button class="tour-photo-viewer__close" type="button" aria-label="Close image">×</button><button class="tour-photo-viewer__prev" type="button" aria-label="Previous image">‹</button><img alt=""/><button class="tour-photo-viewer__next" type="button" aria-label="Next image">›</button><p class="tour-photo-viewer__count" aria-live="polite"></p><a class="tour-photo-viewer__credit" target="_blank" rel="noopener noreferrer" hidden></a>';
+      const viewImage = viewer.querySelector("img");
+      const counter = viewer.querySelector(".tour-photo-viewer__count");
+      const photoCredit = viewer.querySelector(".tour-photo-viewer__credit");
+      const closeButton = viewer.querySelector(".tour-photo-viewer__close");
+      const previousButton = viewer.querySelector(".tour-photo-viewer__prev");
+      const nextButton = viewer.querySelector(".tour-photo-viewer__next");
+      const labels = ({ en: ["Close image", "Previous image", "Next image"], ja: ["画像を閉じる", "前の画像", "次の画像"], zh: ["关闭图片", "上一张图片", "下一张图片"] })[locale] || ["Close image", "Previous image", "Next image"];
+      [closeButton, previousButton, nextButton].forEach((button, index) => button.setAttribute("aria-label", labels[index]));
+      let current = 0;
+      let opener = null;
+      const show = (index) => {
+        current = (index + photos.length) % photos.length;
+        const photo = photos[current];
+        viewImage.src = photo.currentSrc || photo.src;
+        viewImage.alt = photo.alt;
+        counter.textContent = `${current + 1} / ${photos.length}`;
+        photoCredit.href = photo.dataset.creditHref || "";
+        photoCredit.textContent = photo.dataset.credit || "";
+        photoCredit.hidden = !photo.dataset.credit;
+      };
+      const open = (index) => {
+        opener = photos[index];
+        show(index);
+        viewer.hidden = false;
+        document.body.classList.add("tour-photo-viewer-open");
+        closeButton.focus();
+      };
+      const close = () => {
+        viewer.hidden = true;
+        document.body.classList.remove("tour-photo-viewer-open");
+        opener?.focus();
+      };
+      const onKey = (event) => {
+        if (viewer.hidden) return;
+        if (event.key === "Escape") close();
+        if (event.key === "ArrowLeft") show(current - 1);
+        if (event.key === "ArrowRight") show(current + 1);
+      };
+      const photoHandlers = photos.map((photo, index) => {
+        photo.tabIndex = 0;
+        photo.setAttribute("role", "button");
+        photo.setAttribute("aria-label", `${photo.alt} — view full screen`);
+        const onClick = () => open(index);
+        const onPhotoKey = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(index); } };
+        photo.addEventListener("click", onClick);
+        photo.addEventListener("keydown", onPhotoKey);
+        return () => { photo.removeEventListener("click", onClick); photo.removeEventListener("keydown", onPhotoKey); photo.removeAttribute("tabindex"); photo.removeAttribute("role"); photo.removeAttribute("aria-label"); };
+      });
+      closeButton.addEventListener("click", close);
+      previousButton.addEventListener("click", () => show(current - 1));
+      nextButton.addEventListener("click", () => show(current + 1));
+      viewer.addEventListener("click", (event) => { if (event.target === viewer) close(); });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(viewer);
+      cleanups.push(() => {
+        photoHandlers.forEach((cleanup) => cleanup());
+        document.removeEventListener("keydown", onKey);
+        viewer.remove();
+        document.body.classList.remove("tour-photo-viewer-open");
+      });
+    }
+
+
+    // tour "view details" toggles on the generated tour cards
+    document.querySelectorAll("[data-sg-details]").forEach((b) => b.addEventListener("click", () => {
+      const x = b.closest(".zap-sg-panel")?.querySelector(".zap-sg-extra"); if (!x) return;
+      const open = x.classList.contains("hidden"); x.classList.toggle("hidden", !open); b.setAttribute("aria-expanded", String(open));
+    }));
+    // stays page: country filter chips
+    const chips = [...document.querySelectorAll(".zap-stay-filters .zap-chip")];
+    if (chips.length) {
+      const cards = [...document.querySelectorAll(".zap-stay-card")];
+      chips.forEach((c, i) => c.addEventListener("click", () => {
+        chips.forEach((o) => o.classList.toggle("on", o === c));
+        const key = c.textContent.trim();
+        cards.forEach((card) => { const m = card.querySelector(".zap-stay-meta")?.textContent || ""; card.style.display = i === 0 || m.includes(key) ? "" : "none"; });
+      }));
+    }
+    // business network map: clicking a country goes to the stays page
+    document.querySelectorAll(".zap-net-node").forEach((n) => {
+      const go = () => { window.location.href = `/${locale}/` + (/partner|パートナー|合作/i.test(n.textContent) ? "partnerships" : "stays"); };
+      n.addEventListener("click", go); n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go(); });
+      n.style.cursor = "pointer";
+    });
+
+    // forms -> /api/contact -> n8n
+    const forms = [...document.querySelectorAll("#contact-form, .partner-form")];
+    forms.forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(f)); data.page = slug; data.lang = locale;
+      const ok = document.getElementById("contact-success"), err = document.getElementById("contact-error");
+      try {
+        const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+        if (!r.ok) throw new Error();
+        f.reset(); if (ok) ok.classList.remove("hidden"); else alert("OK"); if (err) err.classList.add("hidden");
+      } catch { if (err) err.classList.remove("hidden"); else alert("Error"); }
+    }));
+    return () => cleanups.forEach((c) => c());
+  }, [locale, slug]);
+  return null;
+}
