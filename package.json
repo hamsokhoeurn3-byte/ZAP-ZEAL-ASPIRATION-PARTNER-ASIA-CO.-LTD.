@@ -13,6 +13,7 @@
     "convert:content": "node scripts/convert-html-to-js.js"
   },
   "dependencies": {
+    "@netlify/plugin-nextjs": "^5.16.9",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
