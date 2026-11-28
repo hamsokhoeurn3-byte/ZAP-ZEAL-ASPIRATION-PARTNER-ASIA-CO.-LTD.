@@ -111,7 +111,9 @@ const slugToKey = (slug) => slug.replace(/-/g, "_");
 
 export default async function Page({ locale, slug }) {
   const key = slugToKey(slug);
-  const { default: html } = await pageContent[locale][key]();
+  const content = pageContent[locale] || pageContent.en;
+  const pageLoader = content[key] || content.home;
+  const { default: html } = await pageLoader();
   return (
     <main>
       <div dangerouslySetInnerHTML={{ __html: html }} />
