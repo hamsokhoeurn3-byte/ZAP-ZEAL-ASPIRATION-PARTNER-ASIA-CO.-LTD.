@@ -24,7 +24,7 @@ export const metadata = {
 };
 
 export default async function RootLayout({ children, params }) {
-  const { locale } = params;
+  const { locale } = await params;
   const content = footerContent[locale] || footerContent.en;
   const footer = content.footer;
   const wa = content.wa;

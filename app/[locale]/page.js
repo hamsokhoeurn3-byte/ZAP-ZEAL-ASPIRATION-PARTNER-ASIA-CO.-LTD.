@@ -2,4 +2,7 @@ import Page from "../../components/Page";
 
 export const dynamic = "force-dynamic";
 
-export default function Home({ params }) { return <Page locale={params.locale} slug="home" />; }
+export default async function Home({ params }) {
+  const { locale } = await params;
+  return <Page locale={locale} slug="home" />;
+}
