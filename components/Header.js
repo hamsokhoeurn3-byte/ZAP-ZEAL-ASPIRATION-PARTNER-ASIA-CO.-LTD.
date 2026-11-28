@@ -34,7 +34,7 @@ export default function Header({ locale }) {
           </span>
           <span className="flex min-w-0 flex-col leading-tight text-black">
             <span className="whitespace-nowrap text-[.68rem] font-normal tracking-wide">Mail Agency</span>
-            <span className="whitespace-nowrap text-[.72rem] font-extrabold tracking-wide">ZAP Zeal Aspiration Partner</span>
+            <span className="whitespace-nowrap text-[.72rem] font-extrabold tracking-wide">ZAP ZEAL ASPIRATION PARTNER ASIA CO.,LTD.</span>
           </span>
         </a>
         <nav className="hidden lg:flex items-center gap-1.5" aria-label="Main">
