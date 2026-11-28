@@ -1,13 +1,19 @@
-import path from "node:path";
 import "../globals.css";
 import { locales, htmlLang } from "../../lib/i18n";
 import Header from "../../components/Header";
 
-// Import all footer and whatsapp content modules
+// Import footer and whatsapp content statically for Cloudflare compatibility
+import footerEn from "../../lib/content/_footer.en.js";
+import footerJa from "../../lib/content/_footer.ja.js";
+import footerZh from "../../lib/content/_footer.zh.js";
+import waEn from "../../lib/content/_whatsapp.en.js";
+import waJa from "../../lib/content/_whatsapp.ja.js";
+import waZh from "../../lib/content/_whatsapp.zh.js";
+
 const footerContent = {
-  en: { footer: () => import("../../lib/content/_footer.en.js"), wa: () => import("../../lib/content/_whatsapp.en.js") },
-  ja: { footer: () => import("../../lib/content/_footer.ja.js"), wa: () => import("../../lib/content/_whatsapp.ja.js") },
-  zh: { footer: () => import("../../lib/content/_footer.zh.js"), wa: () => import("../../lib/content/_whatsapp.zh.js") },
+  en: { footer: footerEn, wa: waEn },
+  ja: { footer: footerJa, wa: waJa },
+  zh: { footer: footerZh, wa: waZh },
 };
 
 export const dynamicParams = false;
@@ -19,8 +25,9 @@ export const metadata = {
 
 export default async function RootLayout({ children, params }) {
   const { locale } = params;
-  const { default: footer } = await footerContent[locale].footer();
-  const { default: wa } = await footerContent[locale].wa();
+  const content = footerContent[locale] || footerContent.en;
+  const footer = content.footer;
+  const wa = content.wa;
   return (
     <html lang={htmlLang[locale]}>
       <head>

@@ -1,5 +1,7 @@
 import Effects from "./Effects";
 
+export const dynamic = "force-dynamic";
+
 const pageContent = {
   en: {
     home: () => import("../lib/content/home.en.js"),

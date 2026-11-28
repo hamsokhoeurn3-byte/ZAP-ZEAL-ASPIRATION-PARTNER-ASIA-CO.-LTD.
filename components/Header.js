@@ -9,7 +9,7 @@ export default function Header({ locale }) {
   const rest = path.split("/").slice(2).join("/");
   const [open, setOpen] = useState(null);   // which dropdown is open
   const [mobile, setMobile] = useState(false);
-  const items = site.nav[locale];
+  const items = site.nav[locale] || site.nav.en || [];
   const href = (slug) => (slug === "home" ? `/${locale}` : `/${locale}/${slug}`);
   const active = (slug) => path === href(slug);
 

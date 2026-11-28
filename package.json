@@ -7,13 +7,13 @@
     "build": "next build && npx open-next build --dangerously-use-unsupported-next-version",
     "start": "next start",
     "preview": "wrangler pages dev .open-next",
-    "deploy": "wrangler pages deploy .open-next --project-name zap-website",
+    "deploy": "npx open-next build --dangerously-use-unsupported-next-version && npx wrangler pages deploy .open-next --project-name zap-website",
     "convert:content": "node scripts/convert-html-to-js.js"
   },
   "dependencies": {
-    "next": "14.2.35",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
