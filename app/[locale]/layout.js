@@ -1,8 +1,14 @@
-import fs from "node:fs";
 import path from "node:path";
 import "../globals.css";
 import { locales, htmlLang } from "../../lib/i18n";
 import Header from "../../components/Header";
+
+// Import all footer and whatsapp content modules
+const footerContent = {
+  en: { footer: () => import("../../lib/content/_footer.en.js"), wa: () => import("../../lib/content/_whatsapp.en.js") },
+  ja: { footer: () => import("../../lib/content/_footer.ja.js"), wa: () => import("../../lib/content/_whatsapp.ja.js") },
+  zh: { footer: () => import("../../lib/content/_footer.zh.js"), wa: () => import("../../lib/content/_whatsapp.zh.js") },
+};
 
 export const dynamicParams = false;
 export function generateStaticParams() { return locales.map((locale) => ({ locale })); }
@@ -11,10 +17,10 @@ export const metadata = {
   description: "AI × human passion: hotel and short-term rental management in Japan, Cambodia and Indonesia.",
 };
 
-export default function RootLayout({ children, params }) {
+export default async function RootLayout({ children, params }) {
   const { locale } = params;
-  const footer = fs.readFileSync(path.join(process.cwd(), "content", "pages", `_footer.${locale}.html`), "utf8");
-  const wa = fs.readFileSync(path.join(process.cwd(), "content", "pages", `_whatsapp.${locale}.html`), "utf8");
+  const { default: footer } = await footerContent[locale].footer();
+  const { default: wa } = await footerContent[locale].wa();
   return (
     <html lang={htmlLang[locale]}>
       <head>
