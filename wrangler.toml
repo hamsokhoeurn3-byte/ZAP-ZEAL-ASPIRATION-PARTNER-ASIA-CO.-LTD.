@@ -1,8 +1,11 @@
-name = "zap-website"
-main = ".open-next/lambda/entry.mjs"
-compatibility_date = "2024-11-01"
-nodejs_compat = true
+name = "zap-zeal-aspiration-partner-asia-co--ltd"
+main = ".open-next/worker.js"
+compatibility_date = "2025-05-05"
 compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
 
 [vars]
 NEXT_PUBLIC_SITE_URL = "https://zap-website.pages.dev"
