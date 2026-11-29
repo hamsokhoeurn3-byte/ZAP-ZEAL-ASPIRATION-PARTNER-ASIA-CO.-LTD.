@@ -190,11 +190,28 @@ export default function Effects({ locale, slug }) {
     }
 
 
-    // tour "view details" toggles on the generated tour cards
-    document.querySelectorAll("[data-sg-details]").forEach((b) => b.addEventListener("click", () => {
-      const x = b.closest(".zap-sg-panel")?.querySelector(".zap-sg-extra"); if (!x) return;
-      const open = x.classList.contains("hidden"); x.classList.toggle("hidden", !open); b.setAttribute("aria-expanded", String(open));
-    }));
+    // tour "view details" toggles on the generated tour cards (event delegation)
+    const onDetailsClick = (e) => {
+      const sgBtn = e.target.closest("[data-sg-details]");
+      if (sgBtn) {
+        const x = sgBtn.closest(".zap-sg-panel")?.querySelector(".zap-sg-extra");
+        if (!x) return;
+        const open = x.classList.contains("hidden");
+        x.classList.toggle("hidden", !open);
+        sgBtn.setAttribute("aria-expanded", String(open));
+        return;
+      }
+      const tourBtn = e.target.closest("[data-tour-details]");
+      if (tourBtn) {
+        const d = tourBtn.closest(".p-6")?.querySelector(".tour-extra");
+        if (!d) return;
+        const opening = d.classList.contains("hidden");
+        d.classList.toggle("hidden", !opening);
+        tourBtn.setAttribute("aria-expanded", String(opening));
+      }
+    };
+    document.addEventListener("click", onDetailsClick);
+    cleanups.push(() => document.removeEventListener("click", onDetailsClick));
     // stays page: country filter chips
     const chips = [...document.querySelectorAll(".zap-stay-filters .zap-chip")];
     if (chips.length) {
@@ -203,6 +220,26 @@ export default function Effects({ locale, slug }) {
         chips.forEach((o) => o.classList.toggle("on", o === c));
         const key = c.textContent.trim();
         cards.forEach((card) => { const m = card.querySelector(".zap-stay-meta")?.textContent || ""; card.style.display = i === 0 || m.includes(key) ? "" : "none"; });
+      }));
+    }
+    // business network page: country, city & category filter chips
+    const bnChips = [...document.querySelectorAll(".zap-bn-filters .zap-chip")];
+    if (bnChips.length) {
+      const bnCards = [...document.querySelectorAll(".zap-bn-card")];
+      bnChips.forEach((c) => c.addEventListener("click", () => {
+        bnChips.forEach((o) => {
+          const active = o === c;
+          o.classList.toggle("on", active);
+          o.classList.toggle("bg-zap-red", active);
+          o.classList.toggle("text-white", active);
+          o.classList.toggle("bg-white", !active);
+          o.classList.toggle("text-neutral-700", !active);
+        });
+        const key = c.dataset.bnFilter || "all";
+        bnCards.forEach((card) => {
+          const tags = card.dataset.bnTags || "";
+          card.style.display = key === "all" || tags.includes(key) ? "" : "none";
+        });
       }));
     }
     // business network map: clicking a country goes to the stays page

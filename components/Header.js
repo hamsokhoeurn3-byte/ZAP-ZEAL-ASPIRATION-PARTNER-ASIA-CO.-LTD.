@@ -4,6 +4,32 @@ import { usePathname } from "next/navigation";
 import site from "../lib/site.json";
 import { locales, langFull } from "../lib/i18n";
 
+const FLAGS = {
+  ja: (
+    <svg viewBox="0 0 24 16" className="w-[18px] h-3 rounded-[2px] shrink-0 border border-black/10" aria-hidden="true">
+      <rect width="24" height="16" fill="#fff" />
+      <circle cx="12" cy="8" r="4.5" fill="#bc002d" />
+    </svg>
+  ),
+  en: (
+    <svg viewBox="0 0 24 16" className="w-[18px] h-3 rounded-[2px] shrink-0 border border-black/10" aria-hidden="true">
+      <rect width="24" height="16" fill="#fff" />
+      <rect y="0" width="24" height="2" fill="#b22234" />
+      <rect y="4" width="24" height="2" fill="#b22234" />
+      <rect y="8" width="24" height="2" fill="#b22234" />
+      <rect y="12" width="24" height="2" fill="#b22234" />
+      <rect y="14" width="24" height="2" fill="#b22234" />
+      <rect width="11" height="9" fill="#3c3b6e" />
+    </svg>
+  ),
+  zh: (
+    <svg viewBox="0 0 24 16" className="w-[18px] h-3 rounded-[2px] shrink-0 border border-black/10" aria-hidden="true">
+      <rect width="24" height="16" fill="#de2910" />
+      <polygon points="5,2.5 5.8,4.9 8.3,4.9 6.3,6.3 7.1,8.7 5,7.2 2.9,8.7 3.7,6.3 1.7,4.9 4.2,4.9" fill="#ffde00" />
+    </svg>
+  ),
+};
+
 export default function Header({ locale }) {
   const path = usePathname() || `/${locale}`;
   const rest = path.split("/").slice(2).join("/");
@@ -25,6 +51,7 @@ export default function Header({ locale }) {
                 (l === locale
                   ? "bg-white text-zap-red font-bold shadow-sm"
                   : "text-white/90 hover:bg-white/15 hover:text-white")}>
+              {FLAGS[l]}
               <span>{langFull[l]}</span>
             </a>
           ))}

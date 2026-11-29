@@ -2010,3 +2010,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 
 /* Images: gentle fade-in when loaded (no layout shift) */
 img[data-photo] { transition: opacity .4s ease; }
+
+/* Global responsive scale & overflow guard */
+html {
+  font-size: clamp(14px, 0.95vw, 16px);
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Center tour detail pages with comfortable side margins */
+.page-view[id^="view-tour-"] [class*="max-w-"] {
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+}
