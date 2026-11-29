@@ -383,7 +383,18 @@ export default function Effects({ locale, slug }) {
       const data = Object.fromEntries(new FormData(f)); data.page = slug; data.lang = locale;
       const ok = document.getElementById("contact-success"), err = document.getElementById("contact-error");
       try {
-        const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+        let r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+        if (!r.ok) {
+          r = await fetch("https://formsubmit.co/ajax/zeal.aspiration.partner@gmail.com", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              ...data,
+              _subject: `New ZAP Website Inquiry (${data.service || "General"})`,
+              _replyto: data.email || "",
+            }),
+          });
+        }
         if (!r.ok) throw new Error();
         f.reset(); if (ok) ok.classList.remove("hidden"); else alert("OK"); if (err) err.classList.add("hidden");
       } catch { if (err) err.classList.remove("hidden"); else alert("Error"); }
