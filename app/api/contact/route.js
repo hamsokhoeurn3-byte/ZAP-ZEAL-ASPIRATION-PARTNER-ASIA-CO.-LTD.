@@ -13,11 +13,23 @@ export async function POST(req) {
   const email = fields.email || "";
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "invalid email" }, { status: 400 });
   const url = process.env.N8N_WEBHOOK_URL;
-  if (!url) return NextResponse.json({ error: "not configured" }, { status: 503 });
+  const payload = { ...fields, receivedAt: new Date().toISOString(), source: "zap-website" };
   try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...fields, receivedAt: new Date().toISOString(), source: "zap-website" }) });
-    if (!r.ok) throw new Error("n8n " + r.status);
+    if (url) {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!r.ok) throw new Error("n8n " + r.status);
+      return NextResponse.json({ ok: true });
+    }
+    const r = await fetch("https://formsubmit.co/ajax/zeal.aspiration.partner@gmail.com", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        ...fields,
+        _subject: `New ZAP Website Inquiry (${fields.service || "General"})`,
+        _replyto: email,
+      }),
+    });
+    if (!r.ok) throw new Error("mail " + r.status);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "upstream" }, { status: 502 });
