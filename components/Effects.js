@@ -37,13 +37,16 @@ export default function Effects({ locale, slug }) {
     const slides = [...document.querySelectorAll("[data-slide]")];
     const btns = [...document.querySelectorAll("[data-chapter]")];
     const chapters = site.chapters[locale] || [];
-    if (slides.length && chapters.length) {
+    // Only rotate chapter text when chapter buttons exist; otherwise keep the static hero text.
+    if (btns.length && slides.length && chapters.length) {
       let cur = 0, paused = false;
       const sub = document.getElementById("hero-chapter-sub"), title = document.getElementById("hero-dynamic-title"), desc = document.getElementById("hero-dynamic-desc");
       const on = ["bg-white", "text-zap-red", "font-bold", "shadow-sm"], off = ["text-white/90", "font-medium"];
       const set = (i) => {
         cur = i;
-        slides.forEach((s, k) => s.classList.toggle("active", k === i));
+        // Single background video: keep it always active and only cycle chapter text.
+        if (slides.length > 1) slides.forEach((s, k) => s.classList.toggle("active", k === i));
+        else slides.forEach((s) => s.classList.add("active"));
         btns.forEach((b, k) => { on.forEach((c) => b.classList.toggle(c, k === i)); off.forEach((c) => b.classList.toggle(c, k !== i)); });
         const c = chapters[i]; if (!c) return;
         if (sub) sub.textContent = c.sub; if (title) title.innerHTML = c.titleHtml; if (desc) desc.textContent = c.desc;
@@ -84,6 +87,27 @@ export default function Effects({ locale, slug }) {
         requestAnimationFrame(tick);
       }), { threshold: 0.6 });
       nums.forEach((el) => io3.observe(el)); cleanups.push(() => io3.disconnect());
+
+      const achievementNums = [...document.querySelectorAll("#zap-about-extra .text-4xl")].filter((el) => el.firstChild && el.firstChild.nodeType === 3 && /^\s*[\d,]+\s*$/.test(el.firstChild.nodeValue));
+      if (achievementNums.length) {
+        const io4 = new IntersectionObserver((es, o) => es.forEach((e) => {
+          if (!e.isIntersecting) return; o.unobserve(e.target);
+          const textNode = e.target.firstChild;
+          const raw = textNode.nodeValue.trim();
+          const useComma = raw.includes(",");
+          const end = parseInt(raw.replace(/[^\d]/g, ""), 10);
+          const t0 = performance.now();
+          const tick = (t) => {
+            const k = Math.min((t - t0) / 1400, 1);
+            const v = Math.round(end * (1 - Math.pow(1 - k, 3)));
+            textNode.nodeValue = useComma ? v.toLocaleString("en-US") : String(v);
+            if (k < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }), { threshold: 0.3 });
+        achievementNums.forEach((el) => io4.observe(el));
+        cleanups.push(() => io4.disconnect());
+      }
     }
 
     // tour detail toggles
@@ -187,6 +211,133 @@ export default function Effects({ locale, slug }) {
       n.addEventListener("click", go); n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go(); });
       n.style.cursor = "pointer";
     });
+
+    // interactive marquee gallery: auto-scrolls smoothly and supports forward/back arrows + drag/swipe
+    const marqueeTrack = document.querySelector(".marquee-track");
+    if (marqueeTrack && marqueeTrack.parentElement) {
+      const outer = marqueeTrack.parentElement;
+      outer.classList.add("relative");
+      const viewport = document.createElement("div");
+      viewport.className = "marquee-viewport";
+      outer.insertBefore(viewport, marqueeTrack);
+      viewport.appendChild(marqueeTrack);
+
+      const prevBtn = document.createElement("button");
+      prevBtn.type = "button";
+      prevBtn.className = "marquee-nav-btn marquee-nav-btn--prev";
+      prevBtn.setAttribute("aria-label", ({ en: "Previous slide", ja: "前へ", zh: "上一个" })[locale] || "Previous slide");
+      prevBtn.textContent = "‹";
+
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "marquee-nav-btn marquee-nav-btn--next";
+      nextBtn.setAttribute("aria-label", ({ en: "Next slide", ja: "次へ", zh: "下一个" })[locale] || "Next slide");
+      nextBtn.textContent = "›";
+
+      outer.appendChild(prevBtn);
+      outer.appendChild(nextBtn);
+
+      let paused = false;
+      let pauseTimer = null;
+      let rafId = 0;
+      let dragging = false;
+      let startX = 0;
+      let startScroll = 0;
+      let moved = false;
+
+      const getHalf = () => marqueeTrack.scrollWidth / 2;
+      const pauseTemporarily = (ms = 1400) => {
+        paused = true;
+        clearTimeout(pauseTimer);
+        pauseTimer = setTimeout(() => { paused = false; }, ms);
+      };
+
+      const stepSlide = (dir) => {
+        const half = getHalf();
+        const card = marqueeTrack.querySelector(".gallery-link");
+        const step = card ? card.offsetWidth + 24 : 360;
+        pauseTemporarily();
+        if (dir < 0 && viewport.scrollLeft < step) {
+          viewport.scrollLeft += half;
+        } else if (dir > 0 && viewport.scrollLeft >= half) {
+          viewport.scrollLeft -= half;
+        }
+        viewport.scrollBy({ left: dir * step, behavior: "smooth" });
+      };
+
+      const onPrev = () => stepSlide(-1);
+      const onNext = () => stepSlide(1);
+      prevBtn.addEventListener("click", onPrev);
+      nextBtn.addEventListener("click", onNext);
+
+      const onEnter = () => { paused = true; };
+      const onLeave = () => { if (!dragging) paused = false; };
+      outer.addEventListener("mouseenter", onEnter);
+      outer.addEventListener("mouseleave", onLeave);
+
+      const onDown = (e) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        moved = false;
+        paused = true;
+        startX = e.pageX;
+        startScroll = viewport.scrollLeft;
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const dx = e.pageX - startX;
+        if (Math.abs(dx) > 4) moved = true;
+        viewport.scrollLeft = startScroll - dx;
+      };
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        pauseTemporarily(900);
+      };
+      const onClickCapture = (e) => {
+        if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
+      };
+
+      viewport.addEventListener("mousedown", onDown);
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+      viewport.addEventListener("click", onClickCapture, true);
+
+      const tick = () => {
+        const half = getHalf();
+        if (half > 0) {
+          if (!paused && !dragging && !reduceMotion) {
+            viewport.scrollLeft += 0.65;
+          }
+          if (viewport.scrollLeft >= half) {
+            viewport.scrollLeft -= half;
+          } else if (viewport.scrollLeft <= 0 && dragging) {
+            viewport.scrollLeft += half;
+            startScroll += half;
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+
+      cleanups.push(() => {
+        cancelAnimationFrame(rafId);
+        clearTimeout(pauseTimer);
+        prevBtn.removeEventListener("click", onPrev);
+        nextBtn.removeEventListener("click", onNext);
+        outer.removeEventListener("mouseenter", onEnter);
+        outer.removeEventListener("mouseleave", onLeave);
+        viewport.removeEventListener("mousedown", onDown);
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+        viewport.removeEventListener("click", onClickCapture, true);
+        prevBtn.remove();
+        nextBtn.remove();
+        outer.insertBefore(marqueeTrack, viewport);
+        viewport.remove();
+        outer.classList.remove("relative");
+      });
+    }
 
     // forms -> /api/contact -> n8n
     const forms = [...document.querySelectorAll("#contact-form, .partner-form")];

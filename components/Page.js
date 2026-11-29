@@ -115,7 +115,7 @@ export default async function Page({ locale, slug }) {
   const pageLoader = content[key] || content.home;
   const { default: html } = await pageLoader();
   return (
-    <main>
+    <main id="main-content">
       <div dangerouslySetInnerHTML={{ __html: html }} />
       <Effects locale={locale} slug={slug} />
     </main>
