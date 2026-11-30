@@ -45,11 +45,20 @@ export default function Effects({ locale, slug }) {
       const set = (i) => {
         cur = i;
         // Single background video: keep it always active and only cycle chapter text.
-        if (slides.length > 1) slides.forEach((s, k) => s.classList.toggle("active", k === i));
+        if (slides.length > 1) {
+          const exact = slides.find((s) => parseInt(s.dataset.slide, 10) === i);
+          const targetSlide = exact || slides[i % Math.min(2, slides.length)];
+          slides.forEach((s) => {
+            const isActive = s === targetSlide;
+            s.classList.toggle("active", isActive);
+            const v = s.querySelector("video");
+            if (v) { if (isActive) v.play().catch(() => {}); else v.pause(); }
+          });
+        }
         else slides.forEach((s) => s.classList.add("active"));
         btns.forEach((b, k) => { on.forEach((c) => b.classList.toggle(c, k === i)); off.forEach((c) => b.classList.toggle(c, k !== i)); });
         const c = chapters[i]; if (!c) return;
-        if (sub) sub.textContent = c.sub; if (title) title.innerHTML = c.titleHtml; if (desc) desc.textContent = c.desc;
+        if (sub && c.sub) sub.textContent = c.sub; if (title) title.innerHTML = c.titleHtml; if (desc) desc.textContent = c.desc;
       };
       let timer = setInterval(() => { if (!paused) set((cur + 1) % chapters.length); }, 6000);
       btns.forEach((b) => b.addEventListener("click", () => { set(parseInt(b.dataset.chapter, 10) || 0); clearInterval(timer); timer = setInterval(() => { if (!paused) set((cur + 1) % chapters.length); }, 6000); }));
