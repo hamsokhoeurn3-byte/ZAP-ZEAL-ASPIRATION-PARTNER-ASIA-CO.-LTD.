@@ -1,28 +1,33 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const contentDir = path.join(__dirname, "..", "content", "pages");
-const outDir = path.join(__dirname, "..", "lib", "content");
+const locales = ["en", "ja", "zh"];
+const contentRoot = path.join(__dirname, "..", "content", "pages");
+const outRoot = path.join(__dirname, "..", "lib", "content");
 
-fs.mkdirSync(outDir, { recursive: true });
+let total = 0;
 
-const files = fs.readdirSync(contentDir).filter(f => f.endsWith(".html"));
+for (const locale of locales) {
+  const contentDir = path.join(contentRoot, locale);
+  const outDir = path.join(outRoot, locale);
+  if (!fs.existsSync(contentDir)) continue;
 
-for (const file of files) {
-  const filePath = path.join(contentDir, file);
-  const html = fs.readFileSync(filePath, "utf8");
-  const jsFileName = file.replace(/\.html$/, ".js");
-  const jsFilePath = path.join(outDir, jsFileName);
+  fs.mkdirSync(outDir, { recursive: true });
 
-  // Escape the HTML for use in a template literal
-  const escapedHtml = html.replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+  const files = fs.readdirSync(contentDir).filter((f) => f.endsWith(".html"));
 
-  fs.writeFileSync(
-    jsFilePath,
-    `export default \`${escapedHtml}\`;\n`
-  );
+  for (const file of files) {
+    const filePath = path.join(contentDir, file);
+    const html = fs.readFileSync(filePath, "utf8");
+    const jsFileName = file.replace(/\.html$/, ".js");
+    const jsFilePath = path.join(outDir, jsFileName);
 
-  console.log(`Converted: ${file} -> lib/content/${jsFileName}`);
+    const escapedHtml = html.replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+
+    fs.writeFileSync(jsFilePath, `export default \`${escapedHtml}\`;\n`);
+    console.log(`Converted: ${locale}/${file} -> lib/content/${locale}/${jsFileName}`);
+    total++;
+  }
 }
 
-console.log(`\nDone: ${files.length} files converted to lib/content/`);
+console.log(`\nDone: ${total} files converted to lib/content/{en,ja,zh}/`);

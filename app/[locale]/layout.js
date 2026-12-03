@@ -1,19 +1,17 @@
 import "../globals.css";
 import { locales, htmlLang } from "../../lib/i18n";
 import Header from "../../components/Header";
+import SupportWidget from "../../components/SupportWidget";
 
-// Import footer and whatsapp content statically for Cloudflare compatibility
-import footerEn from "../../lib/content/_footer.en.js";
-import footerJa from "../../lib/content/_footer.ja.js";
-import footerZh from "../../lib/content/_footer.zh.js";
-import waEn from "../../lib/content/_whatsapp.en.js";
-import waJa from "../../lib/content/_whatsapp.ja.js";
-import waZh from "../../lib/content/_whatsapp.zh.js";
+// Import footer content statically for Cloudflare compatibility
+import footerEn from "../../lib/content/en/_footer.js";
+import footerJa from "../../lib/content/ja/_footer.js";
+import footerZh from "../../lib/content/zh/_footer.js";
 
 const footerContent = {
-  en: { footer: footerEn, wa: waEn },
-  ja: { footer: footerJa, wa: waJa },
-  zh: { footer: footerZh, wa: waZh },
+  en: { footer: footerEn },
+  ja: { footer: footerJa },
+  zh: { footer: footerZh },
 };
 
 export const dynamicParams = false;
@@ -22,15 +20,15 @@ export function generateStaticParams() { return locales.map((locale) => ({ local
 const siteMetadata = {
   en: {
     title: "ZAP | Short-Term Rental Management & Consulting in Japan, Cambodia & Indonesia",
-    description: "ZAP ZEAL ASPIRATION PARTNER ASIA CO., LTD. — AI-supported short-term rental and hotel management in Japan from ¥8,000/month, plus global rental management, Cambodia consulting and ZAP Tours.",
+    description: "ZAP ZEAL ASPIRATION PARTNER ASIA CO., LTD. — AI-supported short-term rental and hotel management in Japan at ¥8,000/month per listing (tax included), managing 2,000 listings across Japan, Cambodia & Indonesia.",
   },
   ja: {
     title: "ZAP | 日本・カンボジア・インドネシアの民泊運営代行・コンサルティング",
-    description: "ZAP（ZEAL ASPIRATION PARTNER ASIA CO.,LTD.）は、日本の民泊・ホテル運営を1リスティングあたり月額8,000円（税込）〜で代行。世界の民泊運営、カンボジア資産コンサルティング、ZAP Toursも提供しています。",
+    description: "ZAP（ZEAL ASPIRATION PARTNER ASIA CO.,LTD.）は、日本の民泊・ホテル運営を1リスティングあたり月額8,000円（税込）で代行。2,000リスティングの運営実績を活かし、世界の民泊運営、カンボジア資産コンサルティング、ZAP Toursも提供しています。",
   },
   zh: {
     title: "ZAP | 日本·柬埔寨·印度尼西亚民宿托管与咨询服务",
-    description: "ZAP（ZEAL ASPIRATION PARTNER ASIA CO., LTD.）提供日本民宿托管（每套房源每月8,000日元）、全球民宿托管、柬埔寨咨询服务及 ZAP Tours 旅行服务。",
+    description: "ZAP（ZEAL ASPIRATION PARTNER ASIA CO., LTD.）提供日本民宿托管（每套房源每月 8,000 日元，含税），管理 2,000 套房源，并提供全球民宿托管、柬埔寨咨询及 ZAP Tours 旅行服务。",
   },
 };
 
@@ -62,7 +60,6 @@ export default async function RootLayout({ children, params }) {
   const { locale } = await params;
   const content = footerContent[locale] || footerContent.en;
   const footer = content.footer;
-  const wa = content.wa;
   return (
     <html lang={htmlLang[locale]}>
       <head>
@@ -75,7 +72,7 @@ export default async function RootLayout({ children, params }) {
         <Header locale={locale} />
         {children}
         <div dangerouslySetInnerHTML={{ __html: footer }} />
-        <div dangerouslySetInnerHTML={{ __html: wa }} />
+        <SupportWidget locale={locale} />
       </body>
     </html>
   );
