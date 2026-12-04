@@ -1,6 +1,6 @@
 /** Same design tokens as the Google Sites draft */
 module.exports = {
-  content: ["./content/**/*.html", "./components/**/*.js", "./app/**/*.js"],
+  content: ["./content/**/*.html", "./lib/content/**/*.js", "./components/**/*.js", "./app/**/*.js"],
   theme: {
     extend: {
       fontFamily: { sans: ['"Noto Sans JP"', '"Inter"', "sans-serif"], serif: ['"Noto Serif JP"', "serif"] },

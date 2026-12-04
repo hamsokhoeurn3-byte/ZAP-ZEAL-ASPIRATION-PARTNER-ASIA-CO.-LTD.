@@ -88,7 +88,7 @@ export default function Effects({ locale, slug }) {
       const io2 = new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("zap-in"); o.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px -8% 0px" });
       items.forEach((el) => { el.classList.add("zap-reveal"); io2.observe(el); });
       cleanups.push(() => io2.disconnect());
-      const nums = [...document.querySelectorAll(".page-view *")].filter((el) => el.children.length === 0 && /^\s*(\d{1,3}(,\d{3})+|\d{1,3})\+?\s*$/.test(el.textContent) && !/^(19|20)\d\d$/.test(el.textContent.trim()));
+      const nums = [...document.querySelectorAll(".page-view *")].filter((el) => el.children.length === 0 && !el.hasAttribute("data-count-to") && /^\s*(\d{1,3}(,\d{3})+|\d{1,3})\+?\s*$/.test(el.textContent) && !/^(19|20)\d\d$/.test(el.textContent.trim()));
       const io3 = new IntersectionObserver((es, o) => es.forEach((e) => {
         if (!e.isIntersecting) return; o.unobserve(e.target);
         const raw = e.target.textContent.trim(), plus = raw.endsWith("+"), end = parseInt(raw.replace(/[^\d]/g, ""), 10), t0 = performance.now();
@@ -117,6 +117,76 @@ export default function Effects({ locale, slug }) {
         achievementNums.forEach((el) => io4.observe(el));
         cleanups.push(() => io4.disconnect());
       }
+
+      // Data-driven count-up numbers (e.g. Service Highlights ¥8,000 / 2,000 / 6 / 24)
+      const countEls = [...document.querySelectorAll("[data-count-to]")];
+      if (countEls.length) {
+        const io5 = new IntersectionObserver((es, o) => es.forEach((e) => {
+          if (!e.isIntersecting) return;
+          o.unobserve(e.target);
+          const el = e.target;
+          const end = parseInt(el.dataset.countTo || "0", 10);
+          const useComma = el.dataset.countComma === "true";
+          if (!Number.isFinite(end)) return;
+          const t0 = performance.now();
+          const duration = end >= 1000 ? 1350 : 950;
+          const tick = (t) => {
+            const k = Math.min((t - t0) / duration, 1);
+            const v = Math.round(end * (1 - Math.pow(1 - k, 4)));
+            el.textContent = useComma ? v.toLocaleString("en-US") : String(v);
+            if (k < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }), { threshold: 0.25 });
+        countEls.forEach((el) => io5.observe(el));
+        cleanups.push(() => io5.disconnect());
+      }
+
+      // Automatic highlight spotlight cycle for Service Highlights cards
+      document.querySelectorAll(".service-highlights-grid").forEach((grid) => {
+        const cards = [...grid.querySelectorAll(".service-highlight-card")];
+        if (cards.length < 2) return;
+        let activeIdx = 0;
+        let paused = false;
+        let cycleTimer = null;
+        const setActive = (idx) => {
+          activeIdx = idx;
+          cards.forEach((card, i) => card.classList.toggle("is-featured", i === idx));
+        };
+        const startCycle = () => {
+          if (cycleTimer) return;
+          setActive(0);
+          cycleTimer = setInterval(() => {
+            if (!paused) setActive((activeIdx + 1) % cards.length);
+          }, 2800);
+        };
+        const ioGrid = new IntersectionObserver((es, o) => {
+          if (es.some((e) => e.isIntersecting)) {
+            startCycle();
+            o.disconnect();
+          }
+        }, { threshold: 0.2 });
+        ioGrid.observe(grid);
+        const listeners = cards.map((card, i) => {
+          const onEnter = () => { paused = true; setActive(i); };
+          const onLeave = () => { paused = false; };
+          card.addEventListener("mouseenter", onEnter);
+          card.addEventListener("mouseleave", onLeave);
+          card.addEventListener("focusin", onEnter);
+          card.addEventListener("focusout", onLeave);
+          return () => {
+            card.removeEventListener("mouseenter", onEnter);
+            card.removeEventListener("mouseleave", onLeave);
+            card.removeEventListener("focusin", onEnter);
+            card.removeEventListener("focusout", onLeave);
+          };
+        });
+        cleanups.push(() => {
+          ioGrid.disconnect();
+          if (cycleTimer) clearInterval(cycleTimer);
+          listeners.forEach((fn) => fn());
+        });
+      });
     }
 
     // tour detail toggles
@@ -385,29 +455,158 @@ export default function Effects({ locale, slug }) {
       });
     }
 
-    // forms -> /api/contact -> n8n
-    const forms = [...document.querySelectorAll("#contact-form, .partner-form")];
-    forms.forEach((f) => f.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(f)); data.page = slug; data.lang = locale;
-      const ok = document.getElementById("contact-success"), err = document.getElementById("contact-error");
-      try {
-        let r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-        if (!r.ok) {
-          r = await fetch("https://formsubmit.co/ajax/zeal.aspiration.partner@gmail.com", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({
-              ...data,
-              _subject: `New ZAP Website Inquiry (${data.service || "General"})`,
-              _replyto: data.email || "",
-            }),
-          });
+    // Auto-tag contact links from tour/service pages and pre-select the matching topic on /contact
+    const detectTopic = (link, pageSlug) => {
+      const ds = (link.dataset.service || "").toLowerCase();
+      const txt = (link.textContent || "").toLowerCase();
+      if (
+        pageSlug === "service-tours" ||
+        pageSlug.startsWith("tour-") ||
+        link.hasAttribute("data-sg-inquiry") ||
+        /tour|zap tours|ツアー|旅游|行程|angkor|siem reap|phnom penh|koh rong|sihanoukville|transfer|guide/.test(ds) ||
+        /zap tours|zap ツアー|zap 旅游/.test(txt)
+      ) return "tours";
+      if (pageSlug === "service-global" || /global|世界|全球/.test(txt)) return "global";
+      if (pageSlug === "service-consulting" || /consulting|カンボジア資産|柬埔寨/.test(txt)) return "consulting";
+      if (pageSlug === "partnerships" || pageSlug === "business-network" || /partner|提携|合作/.test(txt)) return "partnerships";
+      if (pageSlug === "service-japan" || /japan|日本/.test(txt)) return "japan";
+      return "";
+    };
+
+    if (slug !== "contact") {
+      document.querySelectorAll('.page-view a[href$="/contact"]').forEach((link) => {
+        const topic = detectTopic(link, slug);
+        if (!topic) return;
+        const params = new URLSearchParams();
+        params.set("topic", topic);
+        if (topic === "tours") {
+          const cardTitle = link.closest(".tour-card")?.querySelector("h3")?.textContent?.trim();
+          const pageTitle = slug.startsWith("tour-") ? document.querySelector(".page-view h1")?.textContent?.trim() : "";
+          const tourName = (link.dataset.service || cardTitle || pageTitle || "").trim();
+          if (tourName) params.set("tour", tourName);
         }
-        if (!r.ok) throw new Error();
-        f.reset(); if (ok) ok.classList.remove("hidden"); else alert("OK"); if (err) err.classList.add("hidden");
-      } catch { if (err) err.classList.remove("hidden"); else alert("Error"); }
-    }));
+        link.setAttribute("href", `/${locale}/contact?${params.toString()}`);
+      });
+    } else {
+      const params = new URLSearchParams(window.location.search);
+      let topic = (params.get("topic") || "").toLowerCase();
+      const serviceParam = (params.get("service") || "").toLowerCase();
+      if (!topic && serviceParam) {
+        if (/tour|travel|ツアー|旅游/.test(serviceParam)) topic = "tours";
+        else if (/partner|business|提携|合作/.test(serviceParam)) topic = "partnerships";
+        else if (/global|世界|全球/.test(serviceParam)) topic = "global";
+        else if (/cambodia|consult|カンボジア|柬埔寨/.test(serviceParam)) topic = "consulting";
+      }
+      if (!topic && document.referrer) {
+        try {
+          const refPath = new URL(document.referrer).pathname;
+          if (/\/(service-tours|tour-)/.test(refPath)) topic = "tours";
+          else if (/\/service-global/.test(refPath)) topic = "global";
+          else if (/\/service-consulting/.test(refPath)) topic = "consulting";
+          else if (/\/(partnerships|business-network)/.test(refPath)) topic = "partnerships";
+        } catch {}
+      }
+      const topicIndex = { japan: 0, global: 1, consulting: 2, tours: 3, partnerships: 4 };
+      const selectEl = document.getElementById("contact-category");
+      if (selectEl && topic in topicIndex && selectEl.options[topicIndex[topic]]) {
+        selectEl.selectedIndex = topicIndex[topic];
+      }
+      const nameEl = document.getElementById("contact-name");
+      const emailEl = document.getElementById("contact-email");
+      const msgEl = document.getElementById("contact-message");
+      if (nameEl && params.get("name") && !nameEl.value) nameEl.value = params.get("name");
+      if (emailEl && params.get("email") && !emailEl.value) emailEl.value = params.get("email");
+      if (msgEl && !msgEl.value) {
+        const presetMsg = params.get("message");
+        const tourName = params.get("tour");
+        if (presetMsg) {
+          msgEl.value = presetMsg;
+        } else if (tourName) {
+          const templates = {
+            en: `Tour: ${tourName}\nPreferred date: \nNumber of guests: `,
+            ja: `ご希望のツアー：${tourName}\nご希望日程：\n参加人数：`,
+            zh: `咨询行程：${tourName}\n计划出行日期：\n人数：`,
+          };
+          msgEl.value = templates[locale] || templates.en;
+        }
+      }
+    }
+
+    // forms -> /api/contact -> Web3Forms (with direct browser Web3Forms fallback)
+    const WEB3FORMS_KEY = "2560a11b-0545-405b-8d7a-5f9ed088c434";
+    const forms = [...document.querySelectorAll("#contact-form, .partner-form")];
+    const formCleanups = forms.map((f) => {
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        const btn = f.querySelector('button[type="submit"]');
+        const data = Object.fromEntries(new FormData(f));
+        data.page = slug;
+        data.lang = locale;
+        const ok = f.querySelector(".partner-ok") || document.getElementById("contact-success");
+        const err = f.querySelector(".partner-err") || document.getElementById("contact-error");
+        if (btn) btn.disabled = true;
+        try {
+          let r = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          if (!r.ok) {
+            const isPartner = Boolean(data.property_name || slug === "partnerships");
+            const topic = data.category || data.service || (isPartner ? "Business Partnership Application" : "General Inquiry");
+            const sender = data.name || data.contact_name || "Website Visitor";
+            const payload = {
+              access_key: WEB3FORMS_KEY,
+              subject: `[ZAP Inquiry] ${topic} — ${sender}`,
+              from_name: "ZAP Partner Asia | Inquiry Desk",
+              replyto: data.email || "",
+            };
+            if (isPartner) {
+              payload["Inquiry Type"] = "Business Partnership Application";
+              if (data.property_name) payload["Property / Company"] = data.property_name;
+              if (data.property_type) payload["Property Type"] = data.property_type;
+              if (data.location) payload["Location"] = data.location;
+              if (data.number_of_rooms) payload["Number of Rooms"] = data.number_of_rooms;
+              if (data.room_types) payload["Room Types"] = data.room_types;
+              if (data.rate_range) payload["Nightly Rate Range"] = data.rate_range;
+              if (data.preferred_model) payload["Preferred Model"] = data.preferred_model;
+              if (data.contact_name) payload["Contact Person"] = data.contact_name;
+              payload["Email Address"] = data.email || "";
+              if (data.phone) payload["Phone / LINE / WhatsApp"] = data.phone;
+              if (data.message) payload["Additional Notes"] = data.message;
+            } else {
+              payload["Inquiry Topic"] = topic;
+              payload["Client Name / Company"] = sender;
+              payload["Email Address"] = data.email || "";
+              if (data.phone) payload["Phone / WhatsApp"] = data.phone;
+              payload["Message"] = data.message || "";
+            }
+            const w3 = await fetch("https://api.web3forms.com/submit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify(payload),
+            });
+            const w3Json = await w3.json().catch(() => ({}));
+            if (!w3.ok || w3Json.success === false) throw new Error();
+          }
+          f.reset();
+          if (ok) ok.classList.remove("hidden"); else alert("OK");
+          if (err) err.classList.add("hidden");
+        } catch {
+          if (err) {
+            if (!err.textContent.trim()) err.textContent = "Failed to send. Please email info@zapartner-kh.com.";
+            err.classList.remove("hidden");
+          } else {
+            alert("Error");
+          }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      };
+      f.addEventListener("submit", onSubmit);
+      return () => f.removeEventListener("submit", onSubmit);
+    });
+    cleanups.push(() => formCleanups.forEach((fn) => fn()));
     return () => cleanups.forEach((c) => c());
   }, [locale, slug]);
   return null;
