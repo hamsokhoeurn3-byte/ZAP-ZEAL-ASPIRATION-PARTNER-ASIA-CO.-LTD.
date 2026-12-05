@@ -75,7 +75,6 @@ export default function Header({ locale }) {
                     ? "bg-white text-zap-red font-bold shadow-sm"
                     : "text-white/90 hover:bg-white/15 hover:text-white")}>
                 {FLAGS[l]}
-                <span>{langFull[l]}</span>
               </a>
             ))}
           </nav>
@@ -193,7 +192,6 @@ export default function Header({ locale }) {
               >
                 <span className="inline-flex items-center gap-3">
                   {FLAGS[locale]}
-                  <span>{langFull[locale]}</span>
                 </span>
                 <svg
                   width="16"
@@ -222,7 +220,6 @@ export default function Header({ locale }) {
                         (l === locale ? "bg-zap-soft text-zap-red font-bold" : "text-neutral-700 hover:bg-neutral-50")}
                     >
                       {FLAGS[l]}
-                      <span>{langFull[l]}</span>
                     </a>
                   ))}
                 </div>
