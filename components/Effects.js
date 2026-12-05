@@ -33,39 +33,94 @@ export default function Effects({ locale, slug }) {
       }
     }
 
-    // hero reel (home): cycles slides + chapter text every 6s
+    // hero reel (home): matches each of the 5 chapters to its dedicated video and advances when the video finishes
     const slides = [...document.querySelectorAll("[data-slide]")];
     const btns = [...document.querySelectorAll("[data-chapter]")];
     const chapters = site.chapters[locale] || [];
-    // Only rotate chapter text when chapter buttons exist; otherwise keep the static hero text.
     if (btns.length && slides.length && chapters.length) {
       let cur = 0, paused = false;
       const sub = document.getElementById("hero-chapter-sub"), title = document.getElementById("hero-dynamic-title"), desc = document.getElementById("hero-dynamic-desc");
       const on = ["bg-white", "text-zap-red", "font-bold", "shadow-sm"], off = ["text-white/90", "font-medium"];
-      const set = (i) => {
-        cur = i;
-        // Single background video: keep it always active and only cycle chapter text.
-        if (slides.length > 1) {
-          const exact = slides.find((s) => parseInt(s.dataset.slide, 10) === i);
-          const targetSlide = exact || slides[i % Math.min(2, slides.length)];
-          slides.forEach((s) => {
-            const isActive = s === targetSlide;
-            s.classList.toggle("active", isActive);
-            const v = s.querySelector("video");
-            if (v) { if (isActive) v.play().catch(() => {}); else v.pause(); }
-          });
-        }
-        else slides.forEach((s) => s.classList.add("active"));
-        btns.forEach((b, k) => { on.forEach((c) => b.classList.toggle(c, k === i)); off.forEach((c) => b.classList.toggle(c, k !== i)); });
-        const c = chapters[i]; if (!c) return;
-        if (sub && c.sub) sub.textContent = c.sub; if (title) title.innerHTML = c.titleHtml; if (desc) desc.textContent = c.desc;
+      const setChapter = (i) => {
+        cur = ((i % chapters.length) + chapters.length) % chapters.length;
+        const exact = slides.find((s) => parseInt(s.dataset.slide, 10) === cur);
+        const targetSlide = exact || slides[cur % slides.length];
+        slides.forEach((s) => {
+          const isActive = s === targetSlide;
+          s.classList.toggle("active", isActive);
+          const v = s.querySelector("video");
+          if (!v) return;
+          v.muted = true;
+          v.defaultMuted = true;
+          v.loop = slides.length === 1;
+          if (isActive) {
+            try { v.currentTime = 0; } catch {}
+            v.play().catch(() => {});
+          } else {
+            v.pause();
+          }
+        });
+        const nextSlide = slides[(cur + 1) % slides.length];
+        const nextV = nextSlide?.querySelector("video");
+        if (nextV && nextV.preload !== "auto") nextV.preload = "auto";
+        btns.forEach((b, k) => { on.forEach((c) => b.classList.toggle(c, k === cur)); off.forEach((c) => b.classList.toggle(c, k !== cur)); });
+        const c = chapters[cur]; if (!c) return;
+        if (sub && c.sub) sub.textContent = c.sub;
+        if (title) title.innerHTML = c.titleHtml;
+        if (desc) desc.textContent = c.desc;
       };
-      let timer = setInterval(() => { if (!paused) set((cur + 1) % chapters.length); }, 6000);
-      btns.forEach((b) => b.addEventListener("click", () => { set(parseInt(b.dataset.chapter, 10) || 0); clearInterval(timer); timer = setInterval(() => { if (!paused) set((cur + 1) % chapters.length); }, 6000); }));
+      const videoCleanups = slides.map((s) => {
+        const v = s.querySelector("video");
+        if (!v) return () => {};
+        const slideIdx = parseInt(s.dataset.slide, 10);
+        const onEnded = () => {
+          if (!paused && slideIdx === cur) setChapter((cur + 1) % chapters.length);
+        };
+        const onError = () => {
+          if (!paused && slideIdx === cur) setChapter((cur + 1) % chapters.length);
+        };
+        v.addEventListener("ended", onEnded);
+        v.addEventListener("error", onError);
+        return () => {
+          v.removeEventListener("ended", onEnded);
+          v.removeEventListener("error", onError);
+        };
+      });
+      setChapter(0);
+      const btnCleanups = btns.map((b) => {
+        const onClick = () => {
+          setChapter(parseInt(b.dataset.chapter, 10) || 0);
+        };
+        b.addEventListener("click", onClick);
+        return () => b.removeEventListener("click", onClick);
+      });
       const pb = document.getElementById("reel-pause-btn");
-      if (pb) pb.textContent = PAUSE[locale][0];
-      if (pb) pb.addEventListener("click", () => { paused = !paused; pb.textContent = PAUSE[locale][paused ? 1 : 0]; });
-      cleanups.push(() => clearInterval(timer));
+      const onPause = () => {
+        paused = !paused;
+        pb.textContent = PAUSE[locale][paused ? 1 : 0];
+        const activeV = slides.find((s) => s.classList.contains("active"))?.querySelector("video");
+        if (activeV) {
+          if (paused) activeV.pause();
+          else activeV.play().catch(() => {});
+        }
+      };
+      if (pb) {
+        pb.textContent = PAUSE[locale][0];
+        pb.addEventListener("click", onPause);
+      }
+      cleanups.push(() => {
+        videoCleanups.forEach((fn) => fn());
+        btnCleanups.forEach((fn) => fn());
+        if (pb) pb.removeEventListener("click", onPause);
+      });
+    } else if (slides.length) {
+      slides.forEach((s, k) => {
+        const v = s.querySelector("video");
+        if (!v) return;
+        v.muted = true;
+        v.defaultMuted = true;
+        if (k === 0) v.play().catch(() => {});
+      });
     }
 
     // reveal-on-scroll (team page)
@@ -266,8 +321,19 @@ export default function Effects({ locale, slug }) {
         viewer.remove();
         document.body.classList.remove("tour-photo-viewer-open");
       });
-    }
 
+      // "View full view" button: expand gallery to show all images
+      const fullViewBtn = document.querySelector(".gallery-full-view-btn");
+      if (fullViewBtn) {
+        const expandedClass = "gallery-expanded";
+        const onFullViewClick = () => {
+          const expanded = gallery.classList.toggle(expandedClass);
+          fullViewBtn.setAttribute("aria-expanded", String(expanded));
+        };
+        fullViewBtn.addEventListener("click", onFullViewClick);
+        cleanups.push(() => fullViewBtn.removeEventListener("click", onFullViewClick));
+      }
+    }
 
     // tour "view details" toggles on the generated tour cards (event delegation)
     const onDetailsClick = (e) => {
@@ -291,6 +357,175 @@ export default function Effects({ locale, slug }) {
     };
     document.addEventListener("click", onDetailsClick);
     cleanups.push(() => document.removeEventListener("click", onDetailsClick));
+
+    // service-tours page: live search + region + type filter bar (persists across View Details -> Back)
+    const TOUR_FILTER_KEY = "zap_tour_filter";
+    const tourSearch = document.getElementById("tour-filter-search");
+    const tourRegion = document.getElementById("tour-filter-region");
+    const tourType = document.getElementById("tour-filter-type");
+    if (tourSearch && tourRegion && tourType) {
+      const tourSections = [
+        { el: document.getElementById("siem-reap-shared"), region: "siem-reap" },
+        { el: document.getElementById("siem-reap-private"), region: "siem-reap" },
+        { el: document.getElementById("phnom-penh-tours"), region: "phnom-penh" },
+        { el: document.getElementById("koh-rong-tours"), region: "south-coast" },
+      ].filter((s) => s.el);
+      const emptyBox = document.getElementById("tour-filter-empty");
+      const resetBtn = document.getElementById("tour-filter-reset");
+
+      const classifyTypes = (card, sectionEl) => {
+        const nav = (card.querySelector("[data-nav]")?.getAttribute("data-nav") || "").toLowerCase();
+        if (sectionEl.id === "siem-reap-shared") return ["shared"];
+        if (sectionEl.id === "siem-reap-private") return ["private"];
+        if (/airport-transfer|tour-guides/.test(nav)) return ["transfer", "private"];
+        if (sectionEl.id === "phnom-penh-tours" || sectionEl.id === "koh-rong-tours") return ["shared", "private"];
+        return ["private"];
+      };
+
+      const syncFilterState = (q, region, type) => {
+        const hasFilter = Boolean(q || region !== "all" || type !== "all");
+        try {
+          if (hasFilter) sessionStorage.setItem(TOUR_FILTER_KEY, JSON.stringify({ q, region, type }));
+          else sessionStorage.removeItem(TOUR_FILTER_KEY);
+        } catch {}
+        try {
+          const url = new URL(window.location.href);
+          if (q) url.searchParams.set("q", q); else url.searchParams.delete("q");
+          if (region !== "all") url.searchParams.set("region", region); else url.searchParams.delete("region");
+          if (type !== "all") url.searchParams.set("type", type); else url.searchParams.delete("type");
+          const next = url.pathname + (url.search || "") + (url.hash || "");
+          window.history.replaceState(null, "", next);
+        } catch {}
+      };
+
+      const applyTourFilters = (persist = true) => {
+        const rawQ = (tourSearch.value || "").trim();
+        const q = rawQ.toLowerCase();
+        const region = tourRegion.value || "all";
+        const type = tourType.value || "all";
+        let totalVisible = 0;
+
+        tourSections.forEach(({ el, region: secRegion }) => {
+          const cards = [...el.querySelectorAll(".zap-tour-card")];
+          let secVisible = 0;
+          cards.forEach((card) => {
+            const regionMatch = region === "all" || secRegion === region;
+            const types = classifyTypes(card, el);
+            const typeMatch = type === "all" || types.includes(type);
+            const text = ((card.textContent || "") + " " + (card.querySelector("[data-nav]")?.getAttribute("data-nav") || "")).toLowerCase();
+            const searchMatch = !q || text.includes(q);
+            const show = regionMatch && typeMatch && searchMatch;
+            card.classList.toggle("hidden", !show);
+            card.style.display = show ? "" : "none";
+            if (show) { secVisible += 1; totalVisible += 1; }
+          });
+          el.classList.toggle("hidden", secVisible === 0);
+          el.style.display = secVisible === 0 ? "none" : "";
+        });
+
+        if (emptyBox) emptyBox.classList.toggle("hidden", totalVisible > 0);
+        if (persist) syncFilterState(rawQ, region, type);
+      };
+
+      const resetTourFilters = () => {
+        tourSearch.value = "";
+        tourRegion.value = "all";
+        tourType.value = "all";
+        applyTourFilters(true);
+      };
+
+      // Restore filters from URL query params (used by "Back to tours" & browser Back)
+      const params = new URLSearchParams(window.location.search);
+      const initQ = params.get("q") || "";
+      const initRegion = params.get("region") || "all";
+      const initType = params.get("type") || "all";
+      if (initQ || initRegion !== "all" || initType !== "all") {
+        tourSearch.value = initQ;
+        if ([...tourRegion.options].some((o) => o.value === initRegion)) tourRegion.value = initRegion;
+        if ([...tourType.options].some((o) => o.value === initType)) tourType.value = initType;
+        applyTourFilters(true);
+        if (window.location.hash === "#tours-experiences-bar") {
+          setTimeout(() => {
+            document.getElementById("tours-experiences-bar")?.scrollIntoView({ behavior: "auto", block: "start" });
+          }, 60);
+        }
+      } else {
+        try { sessionStorage.removeItem(TOUR_FILTER_KEY); } catch {}
+      }
+
+      const onFilterInput = () => applyTourFilters(true);
+      tourSearch.addEventListener("input", onFilterInput);
+      tourRegion.addEventListener("change", onFilterInput);
+      tourType.addEventListener("change", onFilterInput);
+      if (resetBtn) resetBtn.addEventListener("click", resetTourFilters);
+
+      const quickLinks = [...document.querySelectorAll('#view-service-tours a[href^="#"]')];
+      const onQuickJump = (e) => {
+        const href = e.currentTarget.getAttribute("href");
+        if (href === "#siem-reap-shared") {
+          e.preventDefault();
+          tourSearch.value = "";
+          tourRegion.value = "siem-reap";
+          tourType.value = "shared";
+          applyTourFilters(true);
+          document.getElementById("tours-experiences-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (href === "#siem-reap-private") {
+          e.preventDefault();
+          tourSearch.value = "";
+          tourRegion.value = "siem-reap";
+          tourType.value = "private";
+          applyTourFilters(true);
+          document.getElementById("tours-experiences-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (href === "#phnom-penh-tours") {
+          e.preventDefault();
+          tourSearch.value = "";
+          tourRegion.value = "phnom-penh";
+          tourType.value = "all";
+          applyTourFilters(true);
+          document.getElementById("tours-experiences-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (href === "#koh-rong-tours") {
+          e.preventDefault();
+          tourSearch.value = "";
+          tourRegion.value = "south-coast";
+          tourType.value = "all";
+          applyTourFilters(true);
+          document.getElementById("tours-experiences-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (tourSearch.value || tourRegion.value !== "all" || tourType.value !== "all") {
+          resetTourFilters();
+        }
+      };
+      quickLinks.forEach((a) => a.addEventListener("click", onQuickJump));
+
+      cleanups.push(() => {
+        tourSearch.removeEventListener("input", onFilterInput);
+        tourRegion.removeEventListener("change", onFilterInput);
+        tourType.removeEventListener("change", onFilterInput);
+        if (resetBtn) resetBtn.removeEventListener("click", resetTourFilters);
+        quickLinks.forEach((a) => a.removeEventListener("click", onQuickJump));
+      });
+    }
+
+    // tour detail pages: preserve active service-tours filter on "Back to tours" links
+    if (slug && slug.startsWith("tour-")) {
+      try {
+        const savedRaw = sessionStorage.getItem(TOUR_FILTER_KEY);
+        if (savedRaw) {
+          const saved = JSON.parse(savedRaw);
+          const qs = new URLSearchParams();
+          if (saved.q) qs.set("q", saved.q);
+          if (saved.region && saved.region !== "all") qs.set("region", saved.region);
+          if (saved.type && saved.type !== "all") qs.set("type", saved.type);
+          const query = qs.toString();
+          if (query) {
+            document.querySelectorAll('.tour-detail-topbar a[data-nav="service-tours"], a.tour-booking-card__back[data-nav="service-tours"]').forEach((link) => {
+              const base = (link.getAttribute("href") || `/${locale}/service-tours`).split("?")[0].split("#")[0];
+              link.setAttribute("href", `${base}?${query}#tours-experiences-bar`);
+            });
+          }
+        }
+      } catch {}
+    }
+
     // stays page: country filter chips
     const chips = [...document.querySelectorAll(".zap-stay-filters .zap-chip")];
     if (chips.length) {
