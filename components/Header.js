@@ -69,12 +69,14 @@ export default function Header({ locale }) {
             {locales.map((l) => (
               <a key={l} href={`/${l}${rest ? "/" + rest : ""}`} hrefLang={l}
                 aria-current={l === locale ? "true" : undefined}
+                aria-label={langFull[l]}
                 title={langFull[l]}
-                className={"inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors " +
+                className={"inline-flex items-center gap-2 rounded-lg px-2.5 md:px-3.5 py-1 md:py-1.5 text-sm font-semibold transition-colors " +
                   (l === locale
                     ? "bg-white text-zap-red font-bold shadow-sm"
                     : "text-white/90 hover:bg-white/15 hover:text-white")}>
                 {FLAGS[l]}
+                <span className="hidden md:inline">{langFull[l]}</span>
               </a>
             ))}
           </nav>
@@ -192,6 +194,7 @@ export default function Header({ locale }) {
               >
                 <span className="inline-flex items-center gap-3">
                   {FLAGS[locale]}
+                  <span>{langFull[locale]}</span>
                 </span>
                 <svg
                   width="16"
@@ -220,6 +223,7 @@ export default function Header({ locale }) {
                         (l === locale ? "bg-zap-soft text-zap-red font-bold" : "text-neutral-700 hover:bg-neutral-50")}
                     >
                       {FLAGS[l]}
+                      <span>{langFull[l]}</span>
                     </a>
                   ))}
                 </div>
