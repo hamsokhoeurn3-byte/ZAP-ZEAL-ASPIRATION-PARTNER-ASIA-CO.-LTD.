@@ -374,10 +374,8 @@ export default function Effects({ locale, slug }) {
       const resetBtn = document.getElementById("tour-filter-reset");
 
       const classifyTypes = (card, sectionEl) => {
-        const nav = (card.querySelector("[data-nav]")?.getAttribute("data-nav") || "").toLowerCase();
         if (sectionEl.id === "siem-reap-shared") return ["shared"];
         if (sectionEl.id === "siem-reap-private") return ["private"];
-        if (/airport-transfer|tour-guides/.test(nav)) return ["transfer", "private"];
         if (sectionEl.id === "phnom-penh-tours" || sectionEl.id === "koh-rong-tours") return ["shared", "private"];
         return ["private"];
       };
@@ -767,8 +765,7 @@ export default function Effects({ locale, slug }) {
       }
     }
 
-    // forms -> /api/contact -> Web3Forms (with direct browser Web3Forms fallback)
-    const WEB3FORMS_KEY = "2560a11b-0545-405b-8d7a-5f9ed088c434";
+    // Submit all forms through the server-side delivery route.
     const forms = [...document.querySelectorAll("#contact-form, .partner-form")];
     const formCleanups = forms.map((f) => {
       const onSubmit = async (e) => {
@@ -786,44 +783,7 @@ export default function Effects({ locale, slug }) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data),
           });
-          if (!r.ok) {
-            const isPartner = Boolean(data.property_name || slug === "partnerships");
-            const topic = data.category || data.service || (isPartner ? "Business Partnership Application" : "General Inquiry");
-            const sender = data.name || data.contact_name || "Website Visitor";
-            const payload = {
-              access_key: WEB3FORMS_KEY,
-              subject: `[ZAP Inquiry] ${topic} — ${sender}`,
-              from_name: "ZAP Partner Asia | Inquiry Desk",
-              replyto: data.email || "",
-            };
-            if (isPartner) {
-              payload["Inquiry Type"] = "Business Partnership Application";
-              if (data.property_name) payload["Property / Company"] = data.property_name;
-              if (data.property_type) payload["Property Type"] = data.property_type;
-              if (data.location) payload["Location"] = data.location;
-              if (data.number_of_rooms) payload["Number of Rooms"] = data.number_of_rooms;
-              if (data.room_types) payload["Room Types"] = data.room_types;
-              if (data.rate_range) payload["Nightly Rate Range"] = data.rate_range;
-              if (data.preferred_model) payload["Preferred Model"] = data.preferred_model;
-              if (data.contact_name) payload["Contact Person"] = data.contact_name;
-              payload["Email Address"] = data.email || "";
-              if (data.phone) payload["Phone / LINE / WhatsApp"] = data.phone;
-              if (data.message) payload["Additional Notes"] = data.message;
-            } else {
-              payload["Inquiry Topic"] = topic;
-              payload["Client Name / Company"] = sender;
-              payload["Email Address"] = data.email || "";
-              if (data.phone) payload["Phone / WhatsApp"] = data.phone;
-              payload["Message"] = data.message || "";
-            }
-            const w3 = await fetch("https://api.web3forms.com/submit", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json" },
-              body: JSON.stringify(payload),
-            });
-            const w3Json = await w3.json().catch(() => ({}));
-            if (!w3.ok || w3Json.success === false) throw new Error();
-          }
+          if (!r.ok) throw new Error("Primary delivery unavailable");
           f.reset();
           if (ok) ok.classList.remove("hidden"); else alert("OK");
           if (err) err.classList.add("hidden");

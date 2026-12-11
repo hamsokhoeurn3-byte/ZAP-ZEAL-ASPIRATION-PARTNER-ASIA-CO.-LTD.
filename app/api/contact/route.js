@@ -85,7 +85,15 @@ function buildBrandedHtml({ ordered, subject, senderName, email }) {
 // Receives contact / partner-application forms and delivers cleanly formatted inquiries to zeal.aspiration.partner@gmail.com.
 export async function POST(req) {
   let data;
-  try { data = await req.json(); } catch { return NextResponse.json({ error: "bad json" }, { status: 400 }); }
+  try {
+    const contentType = req.headers.get("content-type") || "";
+    const raw = await req.text();
+    data = contentType.includes("application/x-www-form-urlencoded")
+      ? Object.fromEntries(new URLSearchParams(raw))
+      : JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "bad request" }, { status: 400 });
+  }
   if (!data || typeof data !== "object") return NextResponse.json({ error: "invalid" }, { status: 400 });
   if (data.botcheck) return NextResponse.json({ ok: true }); // honeypot: silently drop bots
 
@@ -99,10 +107,11 @@ export async function POST(req) {
 
   const built = buildStructuredFields(fields);
   const resendKey = process.env.RESEND_API_KEY;
-  const accessKey = process.env.WEB3FORMS_ACCESS_KEY || DEFAULT_WEB3FORMS_KEY;
   const n8nUrl = process.env.N8N_WEBHOOK_URL;
 
   try {
+    let delivered = false;
+
     // If Resend is configured, deliver full ZAP-branded HTML email directly
     if (resendKey) {
       const fromAddress = process.env.RESEND_FROM_EMAIL || "ZAP Partner Asia <onboarding@resend.dev>";
@@ -120,14 +129,16 @@ export async function POST(req) {
           html: buildBrandedHtml(built),
         }),
       });
-      if (!resendRes.ok) throw new Error("resend " + resendRes.status);
-    } else {
-      // Deliver via Web3Forms with clean, executive field labels and metadata
+      delivered = resendRes.ok;
+    }
+
+    // Web3Forms remains as a working fallback when no Resend key is configured.
+    if (!delivered) {
       const web3Res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          access_key: accessKey,
+          access_key: process.env.WEB3FORMS_ACCESS_KEY || DEFAULT_WEB3FORMS_KEY,
           subject: built.subject,
           from_name: "ZAP Partner Asia | Inquiry Desk",
           replyto: email,
@@ -135,12 +146,11 @@ export async function POST(req) {
         }),
       });
       const web3Json = await web3Res.json().catch(() => ({}));
-      if (!web3Res.ok || web3Json.success === false) {
-        throw new Error(web3Json.message || "web3forms " + web3Res.status);
-      }
+      delivered = web3Res.ok && web3Json.success !== false;
+      if (!delivered) throw new Error(web3Json.message || "web3forms " + web3Res.status);
     }
 
-    // Optional mirror to n8n if configured
+    // Optional n8n mirror
     if (n8nUrl) {
       fetch(n8nUrl, {
         method: "POST",
