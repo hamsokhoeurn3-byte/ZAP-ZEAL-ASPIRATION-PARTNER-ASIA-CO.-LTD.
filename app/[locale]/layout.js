@@ -1,6 +1,7 @@
 import "../globals.css";
 import { locales, htmlLang } from "../../lib/i18n";
 import Header from "../../components/Header";
+import CookieConsent from "../../components/CookieConsent";
 import SupportWidget from "../../components/SupportWidget";
 
 // Import footer content statically for Cloudflare compatibility
@@ -72,6 +73,7 @@ export default async function RootLayout({ children, params }) {
         <Header locale={locale} />
         {children}
         <div dangerouslySetInnerHTML={{ __html: footer }} />
+        <CookieConsent locale={locale} />
         <SupportWidget locale={locale} />
       </body>
     </html>
