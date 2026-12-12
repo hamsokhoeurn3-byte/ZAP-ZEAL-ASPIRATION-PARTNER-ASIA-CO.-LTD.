@@ -2098,10 +2098,8 @@ body.tour-photo-viewer-open { overflow: hidden; }
 #view-contact .contact-methods a:hover strong { color: #c8102e; }
 #view-contact .contact-method__label { color: #36445b; font-size: .8rem; font-weight: 700; }
 #view-contact .contact-methods strong { color: #14213d; font-size: .98rem; font-weight: 800; transition: color .18s ease; }
-#view-contact #contact-form,
-#view-contact #contact-error,
-#view-contact #contact-success { grid-column: 2; margin: 0; }
 #view-contact #contact-form {
+  grid-column: 2;
   grid-row: 1;
   padding: clamp(1.5rem, 2.5vw, 2.5rem);
   border: 1px solid rgba(255,255,255,.85);
@@ -2127,8 +2125,6 @@ body.tour-photo-viewer-open { overflow: hidden; }
 }
 #view-contact #contact-form button { border-radius: 12px; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease; }
 #view-contact #contact-form button:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(200,16,46,.2); }
-#view-contact #contact-error { grid-row: 2; margin: -1.5rem 1rem 0; }
-#view-contact #contact-success { grid-row: 3; margin: -1.5rem 1rem 0; }
 #view-why-foundation .foundation-pc-photo {
   display: block;
   width: 100%;
@@ -2173,8 +2169,6 @@ body.tour-photo-viewer-open { overflow: hidden; }
   #view-contact #contact-modal > div > div:first-child { grid-column: 1; grid-row: 1; padding: .5rem 0; }
   #view-contact #contact-modal > div > div:first-child h2 { font-size: 2.5rem; }
   #view-contact #contact-form { grid-column: 1; grid-row: 2; padding: 1rem 1.5rem 1.5rem; }
-  #view-contact #contact-error { grid-column: 1; grid-row: 3; margin: 0 1rem; }
-  #view-contact #contact-success { grid-column: 1; grid-row: 4; margin: 0 1rem; }
   /* Remove height restrictions so modal expands fully on mobile */
   #view-contact #contact-modal > div {
     max-height: none !important;
