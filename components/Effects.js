@@ -250,10 +250,74 @@ export default function Effects({ locale, slug }) {
       const opening = d.classList.contains("hidden"); d.classList.toggle("hidden", !opening); b.setAttribute("aria-expanded", String(opening));
     }));
 
-    // temple tour gallery: open each photo in an accessible full-screen viewer
-    const gallery = document.querySelector(".tour-temple-gallery");
-    if (gallery) {
+    // temple tour galleries: progressively reveal extra photos and open each photo in the viewer
+    const galleries = [...document.querySelectorAll(".tour-temple-gallery")];
+    galleries.forEach((gallery, galleryIndex) => {
       const photos = [...gallery.querySelectorAll("img")];
+      let galleryColumn = gallery.closest(".tour-detail-gallery-column");
+      let createdGalleryColumn = false;
+      let originalParent = null;
+      let originalNextSibling = null;
+      const originalGalleryId = gallery.id;
+
+      if (photos.length > 3) {
+        gallery.classList.add("tour-temple-gallery--progressive");
+        if (!gallery.id) gallery.id = `tour-photo-gallery-${galleryIndex + 1}`;
+
+        if (!galleryColumn) {
+          originalParent = gallery.parentElement;
+          originalNextSibling = gallery.nextSibling;
+          galleryColumn = document.createElement("div");
+          galleryColumn.className = "tour-detail-gallery-column";
+          originalParent.insertBefore(galleryColumn, gallery);
+          galleryColumn.appendChild(gallery);
+          createdGalleryColumn = true;
+        }
+
+        let fullViewBtn = galleryColumn.querySelector(".gallery-full-view-btn");
+        let createdFullViewBtn = false;
+        const labels = ({
+          en: [`View all ${photos.length} photos`, "Show fewer photos"],
+          ja: [`写真をすべて表示（${photos.length}枚）`, "写真を折りたたむ"],
+          zh: [`查看全部 ${photos.length} 张照片`, "收起照片"],
+        })[locale] || [`View all ${photos.length} photos`, "Show fewer photos"];
+
+        if (!fullViewBtn) {
+          fullViewBtn = document.createElement("button");
+          fullViewBtn.type = "button";
+          fullViewBtn.className = "gallery-full-view-btn";
+          fullViewBtn.dataset.labelCollapsed = labels[0];
+          fullViewBtn.dataset.labelExpanded = labels[1];
+          fullViewBtn.textContent = labels[0];
+          fullViewBtn.setAttribute("aria-expanded", "false");
+          fullViewBtn.setAttribute("aria-controls", gallery.id);
+          fullViewBtn.id = `${gallery.id}-toggle`;
+          galleryColumn.appendChild(fullViewBtn);
+          createdFullViewBtn = true;
+        }
+
+        const collapsedLabel = fullViewBtn.dataset.labelCollapsed || labels[0];
+        const expandedLabel = fullViewBtn.dataset.labelExpanded || labels[1];
+        const onFullViewClick = () => {
+          const expanded = gallery.classList.toggle("gallery-expanded");
+          fullViewBtn.setAttribute("aria-expanded", String(expanded));
+          fullViewBtn.textContent = expanded ? expandedLabel : collapsedLabel;
+        };
+        fullViewBtn.addEventListener("click", onFullViewClick);
+
+        cleanups.push(() => {
+          fullViewBtn.removeEventListener("click", onFullViewClick);
+          if (createdFullViewBtn) fullViewBtn.remove();
+          gallery.classList.remove("gallery-expanded", "tour-temple-gallery--progressive");
+          if (originalGalleryId) gallery.id = originalGalleryId;
+          else gallery.removeAttribute("id");
+          if (createdGalleryColumn) {
+            originalParent.insertBefore(gallery, originalNextSibling);
+            galleryColumn.remove();
+          }
+        });
+      }
+
       const viewer = document.createElement("div");
       viewer.className = "tour-photo-viewer";
       viewer.hidden = true;
@@ -321,19 +385,7 @@ export default function Effects({ locale, slug }) {
         viewer.remove();
         document.body.classList.remove("tour-photo-viewer-open");
       });
-
-      // "View full view" button: expand gallery to show all images
-      const fullViewBtn = document.querySelector(".gallery-full-view-btn");
-      if (fullViewBtn) {
-        const expandedClass = "gallery-expanded";
-        const onFullViewClick = () => {
-          const expanded = gallery.classList.toggle(expandedClass);
-          fullViewBtn.setAttribute("aria-expanded", String(expanded));
-        };
-        fullViewBtn.addEventListener("click", onFullViewClick);
-        cleanups.push(() => fullViewBtn.removeEventListener("click", onFullViewClick));
-      }
-    }
+    });
 
     // tour "view details" toggles on the generated tour cards (event delegation)
     const onDetailsClick = (e) => {
