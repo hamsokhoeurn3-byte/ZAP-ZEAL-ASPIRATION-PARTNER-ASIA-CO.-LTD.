@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import site from "../lib/site.json";
 
+const WEB3FORMS_ACCESS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY || "2560a11b-0545-405b-8d7a-5f9ed088c434";
 const PAUSE = { ja: ["Ⅱ 一時停止", "▶ 再生"], en: ["Ⅱ Pause", "▶ Play"], zh: ["Ⅱ 暂停", "▶ 播放"] };
 
 // Re-attaches the draft's small interactions (hero reel, reveal animations, tour details, form posting).
@@ -817,7 +818,7 @@ export default function Effects({ locale, slug }) {
       }
     }
 
-    // Submit all forms through the server-side delivery route.
+    // Web3Forms free-tier submissions must be sent from the browser.
     const forms = [...document.querySelectorAll("#contact-form, .partner-form")];
     const formCleanups = forms.map((f) => {
       const onSubmit = async (e) => {
@@ -830,16 +831,48 @@ export default function Effects({ locale, slug }) {
         const err = f.querySelector(".partner-err") || document.getElementById("contact-error");
         if (btn) btn.disabled = true;
         try {
-          let r = await fetch("/api/contact", {
+          if (data.botcheck) {
+            f.reset();
+            if (ok) ok.classList.remove("hidden"); else alert("OK");
+            if (err) err.classList.add("hidden");
+            return;
+          }
+
+          const sender = data.name || data.contact_name || data.property_name || "Website Visitor";
+          const topic = data.category || "Business Partnership Application";
+          const r = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
+            body: JSON.stringify({
+              ...data,
+              access_key: WEB3FORMS_ACCESS_KEY,
+              subject: `[ZAP Inquiry] ${topic} — ${sender}`,
+              from_name: "ZAP Partner Asia | Inquiry Desk",
+              replyto: data.email,
+            }),
           });
-          if (!r.ok) throw new Error("Primary delivery unavailable");
+          const result = await r.json().catch(() => ({}));
+          if (!r.ok || result.success !== true) {
+            console.error(`[contact] Web3Forms returned ${r.status}`);
+            throw new Error("Web3Forms submission failed");
+          }
+
+          try {
+            const mirror = await fetch("/api/contact", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+            if (!mirror.ok) console.error(`[contact] n8n mirror returned ${mirror.status}`);
+          } catch {
+            console.error("[contact] n8n mirror request failed");
+          }
+
           f.reset();
           if (ok) ok.classList.remove("hidden"); else alert("OK");
           if (err) err.classList.add("hidden");
         } catch {
+          console.error("[contact] Form submission failed");
           if (err) {
             if (!err.textContent.trim()) err.textContent = "Failed to send. Please email info@zapartner-kh.com.";
             err.classList.remove("hidden");

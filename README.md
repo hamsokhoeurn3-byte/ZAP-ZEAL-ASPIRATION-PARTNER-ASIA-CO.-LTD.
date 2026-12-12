@@ -11,11 +11,10 @@ npm run dev                       -> http://localhost:3000  (redirects to /ja)
 ```
 PowerShell blocked npm?  Run: Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned   (or use Command Prompt)
 
-## Forms -> n8n
-Contact and partner-application forms post to `/api/contact`, which forwards to your n8n webhook.
-1. n8n: Webhook (POST) -> Send Email -> Google Sheets (Append Row). Activate the workflow.
-2. Paste the **Production URL** into `.env.local` as `N8N_WEBHOOK_URL=` and restart `npm run dev`.
-3. Vercel: add the same variable under Settings > Environment Variables.
+## Forms -> Web3Forms
+Contact and partner-application forms submit directly from the browser to Web3Forms. The public access key is included in the client code; set `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` in `.env.local` and the deployment build environment only if you need to replace it. Configure and verify `zeal.aspiration.partner@gmail.com` as the key's recipient in the Web3Forms account.
+
+An optional `N8N_WEBHOOK_URL` mirrors successful submissions to an n8n workflow.
 
 ## Where things are
 - `content/pages/<page>.<lang>.html`  page content (text already translated JA/EN/ZH from the draft)
