@@ -61,7 +61,6 @@ const pageContent = {
     tour_tonle_sap: () => import("../lib/content/en/tour-tonle-sap.js"),
     tour_roluos_group_half_day: () => import("../lib/content/en/tour-roluos-group-half-day.js"),
     tour_roluos_beng_mealea: () => import("../lib/content/en/tour-roluos-beng-mealea.js"),
-    tour_west_mebon_sunset_boat: () => import("../lib/content/en/tour-west-mebon-sunset-boat.js"),
   },
   ja: {
     home: () => import("../lib/content/ja/home.js"),
@@ -121,7 +120,6 @@ const pageContent = {
     tour_tonle_sap: () => import("../lib/content/ja/tour-tonle-sap.js"),
     tour_roluos_group_half_day: () => import("../lib/content/ja/tour-roluos-group-half-day.js"),
     tour_roluos_beng_mealea: () => import("../lib/content/ja/tour-roluos-beng-mealea.js"),
-    tour_west_mebon_sunset_boat: () => import("../lib/content/ja/tour-west-mebon-sunset-boat.js"),
   },
   zh: {
     home: () => import("../lib/content/zh/home.js"),
@@ -181,7 +179,6 @@ const pageContent = {
     tour_tonle_sap: () => import("../lib/content/zh/tour-tonle-sap.js"),
     tour_roluos_group_half_day: () => import("../lib/content/zh/tour-roluos-group-half-day.js"),
     tour_roluos_beng_mealea: () => import("../lib/content/zh/tour-roluos-beng-mealea.js"),
-    tour_west_mebon_sunset_boat: () => import("../lib/content/zh/tour-west-mebon-sunset-boat.js"),
   },
 };
 

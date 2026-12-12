@@ -305,9 +305,12 @@
       pointer-events: auto;
     }
     #view-home .hero-cloud-overlay {
-      background:
-        radial-gradient(ellipse 62% 125% at 13% 50%, rgba(255,255,255,.96) 0%, rgba(255,255,255,.82) 48%, rgba(255,255,255,0) 100%),
-        linear-gradient(90deg, rgba(255,255,255,.86) 0%, rgba(255,255,255,.68) 38%, rgba(255,255,255,.28) 72%, rgba(255,255,255,.08) 100%);
+      background: linear-gradient(
+        90deg,
+        rgba(10, 18, 32, 0.62) 0%,
+        rgba(10, 18, 32, 0.46) 52%,
+        rgba(10, 18, 32, 0.18) 100%
+      ) !important;
     }
     @keyframes eqBar1 { 0%, 100% { height: 4px; } 50% { height: 14px; } }
     @keyframes eqBar2 { 0%, 100% { height: 13px; } 40% { height: 4px; } }
@@ -902,6 +905,74 @@
     justify-content: center !important;
   }
 
+  /* Service Japan page: "Contact Us" + "Explore Services" buttons - stack on mobile */
+  #view-service-japan .pt-2.flex.flex-wrap.gap-3 {
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding-top: 0.2rem !important;
+  }
+  #view-service-japan .pt-2.flex.flex-wrap.gap-3 > a {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  /* Service Information page: "Contact Us" + "View Plans & Pricing" buttons - stack on mobile */
+  #view-service-information .pt-1.flex.flex-wrap.gap-3 {
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding-top: 0.2rem !important;
+  }
+  #view-service-information .pt-1.flex.flex-wrap.gap-3 > a {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  /* Service Japan bottom CTA: "Free Consultation" button - full width on mobile */
+  #view-service-japan a.shrink-0.px-8.py-4,
+  #view-service-japan .nav-trigger.shrink-0 {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 12px 24px !important;
+    font-size: 0.875rem !important;
+  }
+
+  /* Home page bottom CTA: "Contact ZAP" button - full width on mobile */
+  #view-home .pt-4.flex.flex-wrap.gap-4 {
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding-top: 0.5rem !important;
+  }
+  #view-home .pt-4.flex.flex-wrap.gap-4 > a {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  /* Service Consulting page: "Book a Consultation" + "About ZAP Cambodia" buttons - stack on mobile */
+  #view-service-consulting .pt-2.flex.flex-wrap.gap-3 {
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding-top: 0.2rem !important;
+  }
+  #view-service-consulting .pt-2.flex.flex-wrap.gap-3 > a {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
   /* Chapter bottom bar: sleek single-row horizontal scroll */
   .bg-zap-red.text-white.shadow-md {
     padding: 0 !important;
@@ -1229,11 +1300,8 @@ img, video, svg, iframe { max-width: 100%; }
   html, body { overflow-x: hidden; }
   body { -webkit-tap-highlight-color: rgba(200,16,46,.12); }
 
-  /* Hero: more room + stronger, even overlay so text stays readable over the photo */
+  /* Hero: keep the darkened footage visible while protecting text contrast */
   #view-home > div:first-child { min-height: 460px !important; }
-  #view-home > div:first-child .bg-gradient-to-r {
-    background-image: linear-gradient(180deg, rgba(255,255,255,.93) 0%, rgba(255,255,255,.88) 55%, rgba(255,255,255,.72) 100%) !important;
-  }
   #view-home .py-12 { padding-top: 1.75rem !important; padding-bottom: 1.75rem !important; }
   #hero-dynamic-title { font-size: 1.5rem !important; line-height: 1.35 !important; }
   #hero-dynamic-desc { font-size: .9rem !important; line-height: 1.7 !important; color: #262626 !important; }
@@ -1962,6 +2030,59 @@ body.tour-photo-viewer-open { overflow: hidden; }
 #view-contact #contact-modal > div > div:first-child h2 { margin-top: .45rem; color: #14213d; font-size: clamp(2.4rem, 4.5vw, 3.6rem); line-height: 1.08; }
 #view-contact #contact-modal > div > div:first-child p { margin-top: .9rem; color: #334155; font-size: clamp(.98rem, 1.15vw, 1.08rem); font-weight: 500; line-height: 1.75; }
 #view-contact #contact-modal > div > div:first-child a { color: inherit; text-decoration-color: rgba(20,33,61,.45); }
+
+/* Company profile card: keep labels and contact details crisp and easy to scan */
+#view-why-foundation dl {
+  background: #ffffff;
+  color: #171717;
+  border-radius: 1rem;
+}
+#view-why-foundation dl > div + div {
+  border-top-color: #fee2e2;
+}
+#view-why-foundation dl {
+  color: #171717;
+}
+#view-why-foundation dl > div {
+  align-items: start;
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
+#view-why-foundation dl dt {
+  color: #c8102e;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  font-weight: 700;
+}
+#view-why-foundation dl dd {
+  color: #171717;
+  font-size: 1rem;
+  line-height: 1.65;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+#view-why-foundation dl dd a {
+  color: #c8102e;
+  font-weight: 700;
+  white-space: nowrap;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  #view-why-foundation dl > div {
+    padding: 0.85rem 1rem;
+  }
+  #view-why-foundation dl dt {
+    margin-bottom: 0.15rem;
+  }
+  #view-why-foundation dl dd {
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+  #view-why-foundation dl dd a {
+    display: inline-block;
+  }
+}
 #view-contact .contact-methods { display: grid; gap: .65rem; margin-top: 1.7rem; }
 #view-contact .contact-methods a { display: flex; flex-direction: column; gap: .12rem; padding: .45rem 0 .55rem; border-bottom: 1px solid rgba(20,33,61,.22); text-decoration: none; }
 #view-contact .contact-methods a:hover strong { color: #c8102e; }
@@ -2026,9 +2147,36 @@ body.tour-photo-viewer-open { overflow: hidden; }
   #view-contact #contact-form { grid-column: 1; grid-row: 2; padding: 1.5rem; }
   #view-contact #contact-error { grid-column: 1; grid-row: 3; margin: 0 1rem; }
   #view-contact #contact-success { grid-column: 1; grid-row: 4; margin: 0 1rem; }
-  #view-contact .contact-trust { grid-template-columns: minmax(0, 1fr); gap: .3rem; margin-top: 1.5rem; }
+  /* Remove height restrictions so modal expands fully on mobile */
+  #view-contact #contact-modal > div {
+    max-height: none !important;
+    overflow: visible !important;
+    margin-bottom: 3rem;
+  }
+  #view-contact .contact-trust { grid-template-columns: minmax(0, 1fr); gap: .3rem; margin-top: 3rem; }
   #view-contact .contact-trust > div { padding: .65rem .3rem; }
   #view-contact .contact-trust > div + div { border-left: 0; border-top: 1px solid rgba(20,33,61,.18); }
+  /* Privacy Policy text below contact form - ensure it stays within modal on mobile */
+  #view-contact #contact-modal > div > p:not(#contact-error):not([id]) {
+    grid-column: 1;
+    grid-row: 5;
+    margin: 0 1rem;
+    text-align: center;
+  }
+
+  /* Service Global page: "Contact Us →" + "Explore Services" buttons - stack on mobile */
+  #view-service-global .pt-2.flex.flex-wrap.gap-3 {
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding-top: 0.2rem !important;
+  }
+  #view-service-global .pt-2.flex.flex-wrap.gap-3 > a {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
 }
 
 
@@ -2967,7 +3115,7 @@ img, video, svg {
 }
 
 .tour-detail-topbar a:first-child {
-  color: #184231;
+  color: #c8102e;
   font-size: 0.92rem;
   font-weight: 600;
   text-decoration: underline;
@@ -2977,7 +3125,7 @@ img, video, svg {
 }
 
 .tour-detail-topbar a:first-child:hover {
-  color: #0e2c1f;
+  color: #a90d27;
 }
 
 .tour-detail-page > .mx-auto.max-w-7xl {
@@ -3153,7 +3301,7 @@ img, video, svg {
   min-height: 52px;
   margin-top: 20px;
   border-radius: 9999px;
-  background: #143d2b;
+  background: #c8102e;
   color: #ffffff;
   font-size: 0.98rem;
   font-weight: 700;
@@ -3162,9 +3310,9 @@ img, video, svg {
 }
 
 .tour-detail-price-card > a.open-contact-trigger:hover {
-  background: #0d2b1e;
+  background: #a90d27;
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(20, 61, 43, 0.22);
+  box-shadow: 0 8px 20px rgba(200, 16, 46, 0.22);
 }
 
 .tour-temple-gallery--ten {
@@ -3653,4 +3801,17 @@ img, video, svg {
     transition: none !important;
     transform: none !important;
   }
+}
+/* Keep home hero copy readable over the photography. */
+#view-home #hero-dynamic-title {
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+#view-home #hero-dynamic-title > span {
+  color: #ff657a;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+#view-home #hero-dynamic-desc {
+  color: #ffffff !important;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.8);
 }
