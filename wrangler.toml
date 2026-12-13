@@ -8,7 +8,7 @@ directory = ".open-next/assets"
 binding = "ASSETS"
 
 [vars]
-NEXT_PUBLIC_SITE_URL = "https://zap-website.pages.dev"
+NEXT_PUBLIC_SITE_URL = "https://zapartner.com"
 
 [observability]
 enabled = true
