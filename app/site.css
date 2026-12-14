@@ -2927,9 +2927,16 @@ img, video, svg {
   opacity: 0.72;
 }
 
+.zap-tour-card > div:first-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
 .zap-tour-card__body {
   position: relative;
   z-index: 2;
+  flex: 1;
   padding: 4px 18px 10px;
   display: flex;
   flex-direction: column;
@@ -2975,8 +2982,8 @@ img, video, svg {
 
 .zap-tour-card__meta {
   list-style: none;
-  margin: 6px 0 0;
-  padding: 8px 0 0;
+  margin: auto 0 0;
+  padding: 10px 0 0;
   border-top: 1px solid #f3f4f6;
   display: flex;
   flex-direction: column;
